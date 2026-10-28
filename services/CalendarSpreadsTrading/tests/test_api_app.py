@@ -1,0 +1,62 @@
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from snapshot_fakes import CFG, NO_EVENTS, NOW, Recorder, fake_sources, seeded_session_factory
+
+from calscan.api import serve
+from calscan.api.app import create_app
+from calscan.api.deps import ApiDeps, build_deps
+from calscan.api.models import Credentials
+from calscan.settings import Secrets, Settings
+
+
+def make_deps(tmp_path: Path, **overrides: object) -> ApiDeps:
+    base: dict[str, object] = dict(
+        session_factory=seeded_session_factory(tmp_path),
+        cfg=CFG,
+        events=NO_EVENTS,
+        sources=fake_sources,
+        notify=Recorder(),
+        credentials=lambda: Credentials(
+            schwab_token_age_days=3.1, schwab_token_lifetime_days=7, alpaca_keys_present=True
+        ),
+        clock=lambda: NOW,
+    )
+    base.update(overrides)
+    return ApiDeps(**base)  # type: ignore[arg-type]
+
+
+def test_health(tmp_path: Path) -> None:
+    client = TestClient(create_app(make_deps(tmp_path)))
+    assert client.get("/api/CalendarSpreadsTrading/health").json() == {"ok": True}
+
+
+def test_serve_binds_loopback_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+    monkeypatch.setattr(serve.uvicorn, "run", lambda app, **kw: seen.update(kw))
+    monkeypatch.setattr(serve.Settings, "load", classmethod(lambda cls: None))  # never read secrets
+    monkeypatch.setattr(serve, "build_deps", lambda settings: None)
+    monkeypatch.setattr(serve, "create_app", lambda deps: object())
+    serve.main()
+    assert seen == {"host": "127.0.0.1", "port": 8601}
+
+
+def test_build_deps_credentials_carry_no_secret_values(tmp_path: Path) -> None:
+    secrets = Secrets(
+        _env_file=None,  # type: ignore[call-arg]
+        schwab_app_key="APPKEY123",
+        schwab_app_secret="APPSECRET456",
+        alpaca_api_key="ALPACAKEY789",
+        alpaca_secret_key="ALPACASECRET0",
+        schwab_token_path=str(tmp_path / "absent.json"),
+    )
+    deps = build_deps(
+        Settings(config=CFG, secrets=secrets), session_factory=seeded_session_factory(tmp_path)
+    )
+    dumped = deps.credentials().model_dump_json()
+    assert deps.credentials() == Credentials(
+        schwab_token_age_days=None, schwab_token_lifetime_days=7, alpaca_keys_present=True
+    )
+    for value in ("APPKEY123", "APPSECRET456", "ALPACAKEY789", "ALPACASECRET0"):
+        assert value not in dumped

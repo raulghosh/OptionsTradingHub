@@ -5,16 +5,23 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from snapshot_fakes import (
+    CFG,
+    NO_EVENTS,
+    NOW,
+    Recorder,
+    fake_sources,
+    fixture_chain,
+)
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from calscan.app.data import load_fixture_chain, load_market_snapshot
+from calscan.app.data import load_market_snapshot
 from calscan.domain.models import Chain
-from calscan.events import EventsCalendar, load_events
+from calscan.events import load_events
 from calscan.jobs.snapshot import (
     ET,
     SnapshotReport,
-    Sources,
     alert_sender,
     latest_expected_run,
     run_snapshot,
@@ -33,66 +40,6 @@ from calscan.store.schema import (
     TermStructure,
     VixFamilyDaily,
 )
-
-CFG = AppConfig.load()
-NO_EVENTS = EventsCalendar(events=())
-NOW = datetime(2026, 9, 9, 14, 0, tzinfo=UTC)  # Wed 10:00 ET, the fixtures' market date
-LAST_CLOSE = date(2026, 9, 8)
-
-
-def _business_days(end: date, n: int) -> list[date]:
-    days: list[date] = []
-    d = end
-    while len(days) < n:
-        if d.weekday() < 5:
-            days.append(d)
-        d -= timedelta(days=1)
-    return sorted(days)
-
-
-def _vix_csv(symbol: str) -> str:
-    level = {"VIX": 15.0, "VIX9D": 14.5, "VIX3M": 17.5, "VIX6M": 18.5}[symbol]
-    wave = math.cos if symbol == "VIX3M" else math.sin  # so VIX3M - VIX (slope_z) varies
-    lines = ["DATE,OPEN,HIGH,LOW,CLOSE"]
-    for i, d in enumerate(_business_days(LAST_CLOSE, 300)):
-        v = level + 0.5 * wave(i / 7)
-        lines.append(f"{d:%m/%d/%Y},{v},{v},{v},{v}")
-    return "\n".join(lines)
-
-
-def _spy_bars() -> list[dict[str, object]]:
-    price, rows = 590.0, []
-    for i, d in enumerate(_business_days(LAST_CLOSE, 60)):
-        price *= 1.003 if i % 2 else 0.997  # ±0.3%/day → RV10 ≈ 5%, below the fixtures' 14% IV
-        rows.append({"date": d, "open": price, "high": price, "low": price, "close": price,
-                     "volume": 1_000_000})
-    return rows
-
-
-def _fixture_chain(product: str) -> Chain:
-    chain = load_fixture_chain(product)
-    assert chain is not None
-    return chain
-
-
-def _sources(**overrides: object) -> Sources:
-    base: dict[str, object] = dict(
-        vix_csv=_vix_csv,
-        vix_live=lambda: {"vix": 15.2, "vix9d": 14.8, "vix3m": 17.6, "vix6m": 18.6},
-        spy_bars=_spy_bars,
-        chain=_fixture_chain,
-    )
-    base.update(overrides)
-    return Sources(**base)  # type: ignore[arg-type]
-
-
-class Recorder:
-    def __init__(self) -> None:
-        self.sent: list[list[str]] = []
-
-    def __call__(self, alerts: list[str]) -> str:
-        self.sent.append(alerts)
-        return f"{len(alerts)} recorded"
 
 
 @pytest.fixture
@@ -114,7 +61,7 @@ def _run(
     **source_overrides: object,
 ) -> SnapshotReport:
     return run_snapshot(
-        session, CFG, _sources(**source_overrides), NO_EVENTS, notify or Recorder(), now=now
+        session, CFG, fake_sources(**source_overrides), NO_EVENTS, notify or Recorder(), now=now
     )
 
 
@@ -160,7 +107,7 @@ def test_implausible_iv_rejects_the_chain_and_stores_nothing_for_it(
     session: Session, scale: float
 ) -> None:
     def quotes_off(product: str) -> Chain:  # a units slip in the feed's prices
-        chain = _fixture_chain(product)
+        chain = fixture_chain(product)
         if product != "XSP":
             return chain
         return replace(chain, contracts=tuple(
