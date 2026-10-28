@@ -674,7 +674,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "volarb", editable = "services/volarb" }]
+requires-dist = [{ name = "volarb", editable = "services/VolatilityArbitrage" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -1125,7 +1125,7 @@ wheels = [
 [[package]]
 name = "volarb"
 version = "0.1.0"
-source = { editable = "services/volarb" }
+source = { editable = "services/VolatilityArbitrage" }
 dependencies = [
     { name = "apscheduler" },
     { name = "httpx" },

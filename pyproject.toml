@@ -52,7 +52,7 @@ line-length = 88
 target-version = "py312"
 # Each service root is a source root, so first-party imports sort correctly
 # from the workspace root rather than being mistaken for third-party.
-src = ["services/volarb"]
+src = ["services/VolatilityArbitrage"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

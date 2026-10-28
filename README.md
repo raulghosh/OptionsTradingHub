@@ -10,26 +10,32 @@ so there is one resolution for the whole repo rather than per-service drift.
 
 ## Layout
 
+Service directories are **PascalCase** — that id is also the registry key and,
+split into words, the name the frontend shows. The Python package inside stays
+lowercase per PEP 8. See [CLAUDE.md](CLAUDE.md) for the full convention.
+
 ```
 OptionsTradingHub/
-├── pyproject.toml          workspace root — shared ruff/mypy/pytest config, one lockfile
+├── pyproject.toml              workspace root — shared ruff/mypy/pytest config, one lockfile
 ├── uv.lock
+├── CLAUDE.md                   working conventions
 └── services/
-    └── volarb/             volatility arbitrage on SPX/SPY
-        ├── PLAN.md         strategy thesis, phase plan, risk limits, kill criteria
-        ├── pyproject.toml  service deps only; tooling config is inherited
-        ├── volarb/
+    └── VolatilityArbitrage/    displayed as "Volatility Arbitrage"
+        ├── PLAN.md             strategy thesis, phase plan, risk limits, kill criteria
+        ├── pyproject.toml      service deps only; tooling config is inherited
+        ├── volarb/             the Python package
         └── tests/
 ```
 
 ## Services
 
-| Service | Status | What it does |
-|---|---|---|
-| `volarb` | foundations landed | Harvests the variance risk premium on SPX/SPY — sells delta-hedged premium when implied vol exceeds a forecast of realized vol. See [PLAN.md](services/volarb/PLAN.md). |
+| Service | Display name | Status | What it does |
+|---|---|---|---|
+| `VolatilityArbitrage` | Volatility Arbitrage | foundations landed | Harvests the variance risk premium on SPX/SPY — sells delta-hedged premium when implied vol exceeds a forecast of realized vol. See [PLAN.md](services/VolatilityArbitrage/PLAN.md). |
 
-Planned: shared auth and user model, service registry, web frontend. Not built
-yet — see *Open design questions* below.
+Planned: shared auth and session handling, the service registry and landing
+page. Each service keeps its own UI — the hub shell provides login and the
+tiles, and what sits behind a tile belongs to that service.
 
 ## Development
 
@@ -37,7 +43,7 @@ yet — see *Open design questions* below.
 uv sync --group dev          # one dev environment for the whole workspace
 uv run pytest                # every service's tests
 uv run ruff check .
-uv run mypy services/volarb/volarb
+uv run mypy services/VolatilityArbitrage/volarb
 ```
 
 `uv run pytest` works after a plain `uv sync` because the workspace root
@@ -46,11 +52,12 @@ remember.
 
 ### Adding a service
 
-1. `services/<name>/pyproject.toml` with a `[project]` table and its own
-   dependencies. Do **not** redeclare ruff, mypy or pytest config — the root
-   owns those so every service is held to the same standard.
-2. Add `"<name>"` to the root `dependencies` and to `[tool.uv.sources]` as
-   `{ workspace = true }`.
+1. `services/<PascalCaseId>/pyproject.toml` with a `[project]` table and its own
+   dependencies. Prefer inheriting ruff/mypy/pytest config from the root; a
+   service may override lint specifics in its own `pyproject.toml` when
+   existing code requires it, and should say why.
+2. Add the package name to the root `dependencies` and to `[tool.uv.sources]`
+   as `{ workspace = true }`.
 3. Add the package to `[tool.ruff.lint.isort] known-first-party` and the
    service directory to `[tool.ruff] src`.
 4. `uv sync --group dev`.
@@ -62,7 +69,7 @@ This repository is **public**. Nothing secret belongs in it, ever.
 - Credentials load from the macOS Keychain or a `0600` file **outside** the
   repo tree, never from `.env` and never from environment variables (inherited
   by subprocesses, visible in `ps`, captured by crash reporters). See
-  `services/volarb/volarb/config.py`.
+  `services/VolatilityArbitrage/volarb/config.py`.
 - The run mode is read from `VOLARB_MODE` and **has no default** — an unset
   environment fails closed. `live` additionally requires an explicit
   confirmation token so a stray shell export cannot promote a paper run.
