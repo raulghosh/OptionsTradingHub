@@ -24,6 +24,8 @@
 - `prefers-reduced-motion` disables the curve draw-in.
 - Streamlit stays untouched and running in this phase.
 
+**Live checking:** from Task 6 on the UI is runnable (`npm --prefix web run dev:fixtures` needs no backend once Task 7 lands). After Tasks 8, 9 and 10, stop and tell the user what is newly visible and which URL to open, with a screenshot, before continuing.
+
 **Deviation from the spec, deliberate:** the spec lists the session strip under `src/platform/`. It reads CalendarSpreadsTrading's own schedule and no other service has one, so per CLAUDE.md ("graduates to shared when a second service actually needs it") it lives in the service folder and reaches the hub bar through the shell's `headerExtra` slot.
 
 ## Review Focus
@@ -431,8 +433,9 @@ it.each([
 
 - [ ] **Step 4: Run** `cd web && npx vitest run src/platform`. Expected: FAIL (module not found).
 - [ ] **Step 5: Implement** `displayName` with the CLAUDE.md regex `/(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/g` replaced by `" "`.
-- [ ] **Step 6: Run** `npm run gen:api && npm test && npm run lint && npm run build`. Expected: 5 passed; lint and build clean; `schema.d.ts` generated.
-- [ ] **Step 7: Commit** `feat(web): Vite React scaffold, theme tokens, display-name rule`.
+- [ ] **Step 6: Add launch configs** to `.claude/launch.json` so the UI can be opened from here on: `calscan-api` → `uv run python -m calscan.api.serve` (port 8601); `web` → `npm --prefix web run dev` (port 5173).
+- [ ] **Step 7: Run** `npm run gen:api && npm test && npm run lint && npm run build`. Expected: 5 passed; lint and build clean; `schema.d.ts` generated.
+- [ ] **Step 8: Commit** `feat(web): Vite React scaffold, theme tokens, display-name rule`.
 
 ---
 
@@ -451,6 +454,7 @@ it.each([
   - `api/client.ts`: `useToday(): UseQueryResult<Today, ApiError>` (key `["calscan", "today"]`, refetch every 60 s); `useRunSnapshot(): UseMutationResult<LastRun, ApiError, void>` (invalidates `["calscan", "today"]` on settle).
   - `format.ts`: `regimeLabel(code: string): string`; `playbookLine(playbook: "A" | "B" | "NONE"): string`; `actionLabel(a: Action): string`; `actionStatus(a: Action): "good" | "warning" | "serious" | "critical"`; `pct(x: number | null, digits = 1, opts?: { signed?: boolean }): string` (`"unknown"` for null); `et(isoUtc: string): string`; `gateLabel(key: string): string`.
   - `fixtures.ts`: `todayFixture: Today` (typed with `satisfies Today`, values from the mockup: regime `CONTANGO_CARRY`, IVTS 0.882, the two positions, four candidates) and `emptyTodayFixture: Today`.
+  - **Fixture mode:** npm script `dev:fixtures` = `VITE_FIXTURES=1 vite`. When `import.meta.env.VITE_FIXTURES === "1"`, `useToday` resolves `todayFixture` (or `emptyTodayFixture` when the URL has `?empty`) without a request, and `useRunSnapshot` resolves `todayFixture.last_run` after 1.5 s, so the UI can be tried with no Python process and no broker credentials. Add a `web-fixtures` entry to `.claude/launch.json`.
 
 - [ ] **Step 1: Write the failing tests:**
 
@@ -663,9 +667,8 @@ test("landing links to the service by display name", async ({ page }) => {
 ```
 
 - [ ] **Step 2: Run** `cd web && npm run e2e`. Expected: 3 passed. Fix any overflow or font-size failure in the components, not in the test.
-- [ ] **Step 3: Update docs and launch configs:**
-  - `.claude/launch.json`: `calscan-api` → `uv run python -m calscan.api.serve` (port 8601); `web` → `npm --prefix web run dev` (port 5173).
-  - `README.md` Development block: add `uv run python -m calscan.api.serve` and `npm --prefix web run dev`, `npm --prefix web test`; add `web/` and `docs/` to the layout tree.
+- [ ] **Step 3: Update docs:**
+  - `README.md` Development block: add `uv run python -m calscan.api.serve`, `npm --prefix web run dev`, `npm --prefix web run dev:fixtures` and `npm --prefix web test`; add `web/` and `docs/` to the layout tree.
   - `CLAUDE.md` Modularity: replace the paragraph beginning "This is why `CalendarSpreadsTrading` keeps its own Streamlit app" with: each service owns its UI as a folder under `web/src/services/<Id>/` and its own API module; the hub shell (`web/src/platform/`) provides login, landing page and display names; cross-service imports are blocked by ESLint. Streamlit remains until each page reaches parity.
 - [ ] **Step 4: Run the whole workspace check:** `uv run pytest -q && uv run ruff check . && (cd services/CalendarSpreadsTrading && uv run mypy src) && cd web && npm test && npm run lint && npm run build && npm run e2e`. Expected: everything passes.
 - [ ] **Step 5: Commit** `feat(web): browser smoke tests, launch configs and docs`.
