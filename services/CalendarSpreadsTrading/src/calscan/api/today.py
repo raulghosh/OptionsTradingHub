@@ -14,8 +14,8 @@ from calscan.api.models import (
     IvtsThresholds,
     Regime,
     ScheduleSlot,
-    TermCurve,
     Tenor,
+    TermCurve,
     TradingDay,
 )
 from calscan.app.data import MarketSnapshot
