@@ -1,0 +1,99 @@
+# OptionsTradingHub
+
+All services related to options trading, behind one login and one landing page.
+
+Each service is an independently-testable Python package under `services/`, and
+the hub is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/)
+with a **single lockfile**. That last part is deliberate: a trading service and
+the web backend must agree on the version of every library that touches money,
+so there is one resolution for the whole repo rather than per-service drift.
+
+## Layout
+
+```
+OptionsTradingHub/
+├── pyproject.toml          workspace root — shared ruff/mypy/pytest config, one lockfile
+├── uv.lock
+└── services/
+    └── volarb/             volatility arbitrage on SPX/SPY
+        ├── PLAN.md         strategy thesis, phase plan, risk limits, kill criteria
+        ├── pyproject.toml  service deps only; tooling config is inherited
+        ├── volarb/
+        └── tests/
+```
+
+## Services
+
+| Service | Status | What it does |
+|---|---|---|
+| `volarb` | foundations landed | Harvests the variance risk premium on SPX/SPY — sells delta-hedged premium when implied vol exceeds a forecast of realized vol. See [PLAN.md](services/volarb/PLAN.md). |
+
+Planned: shared auth and user model, service registry, web frontend. Not built
+yet — see *Open design questions* below.
+
+## Development
+
+```sh
+uv sync --group dev          # one dev environment for the whole workspace
+uv run pytest                # every service's tests
+uv run ruff check .
+uv run mypy services/volarb/volarb
+```
+
+`uv run pytest` works after a plain `uv sync` because the workspace root
+depends on each service explicitly. There is no `--all-packages` flag to
+remember.
+
+### Adding a service
+
+1. `services/<name>/pyproject.toml` with a `[project]` table and its own
+   dependencies. Do **not** redeclare ruff, mypy or pytest config — the root
+   owns those so every service is held to the same standard.
+2. Add `"<name>"` to the root `dependencies` and to `[tool.uv.sources]` as
+   `{ workspace = true }`.
+3. Add the package to `[tool.ruff.lint.isort] known-first-party` and the
+   service directory to `[tool.ruff] src`.
+4. `uv sync --group dev`.
+
+## Security posture
+
+This repository is **public**. Nothing secret belongs in it, ever.
+
+- Credentials load from the macOS Keychain or a `0600` file **outside** the
+  repo tree, never from `.env` and never from environment variables (inherited
+  by subprocesses, visible in `ps`, captured by crash reporters). See
+  `services/volarb/volarb/config.py`.
+- The run mode is read from `VOLARB_MODE` and **has no default** — an unset
+  environment fails closed. `live` additionally requires an explicit
+  confirmation token so a stray shell export cannot promote a paper run.
+- Which credentials a mode may *load* and which modes may *submit orders* are
+  separate gates. Dry-run holds live credentials and must still never send.
+- Every event is written to an append-only SQLite journal with redaction
+  applied at the write boundary, so a raw broker response cannot carry an OAuth
+  token into the permanent audit trail.
+
+## Decisions on record
+
+**Tenancy: single operator.** Exactly one person's brokerage credentials exist
+in this system. The login screen is a gate on the dashboard, not a multi-tenant
+account system — there is no per-user credential storage and the hub never
+holds anyone else's trading authority.
+
+The consequences are load-bearing, so they are written down rather than
+rediscovered later:
+
+- Credentials stay in the Keychain / a `0600` file on the trading box.
+  `config.py` needs no per-user vault, no per-user OAuth, no encryption at
+  rest beyond the OS.
+- Auth is a session gate: sessions and ideally TOTP. It protects a dashboard,
+  it does not isolate tenants.
+- If this ever opens to users who connect their own brokerage accounts, the
+  credential layer must be redesigned before the first external signup, not
+  retrofitted after. That change also carries regulatory weight.
+
+## Open design questions
+
+**Where it runs.** PLAN.md Phase 7 targets one always-on Mac mini or VPS with
+`launchd`/`systemd` supervision. A web frontend reachable from a phone needs
+either an identity-gated tunnel or a hosted deployment, and that choice
+constrains the frontend stack. Unresolved.

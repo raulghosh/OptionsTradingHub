@@ -1,0 +1,72 @@
+[project]
+name = "options-trading-hub"
+version = "0.1.0"
+description = "All services related to options trading"
+requires-python = "==3.12.*"
+
+# The root depends on every service so that a plain `uv sync` produces one dev
+# environment where `uv run pytest` covers the whole monorepo. Declaring them
+# explicitly beats relying on `uv sync --all-packages`, which silently yields an
+# empty environment if anyone forgets the flag.
+dependencies = [
+    "volarb",
+]
+
+# The hub root is a workspace, not a package: it owns shared tooling config and
+# the single lockfile, while each service under services/ is its own
+# distribution with its own dependencies. One lockfile across the workspace is
+# the point — a trading service and the web backend must agree on the version
+# of every library that touches money.
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["services/*"]
+
+[tool.uv.sources]
+volarb = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "hypothesis>=6.112",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "pandas-stubs>=3.0.5.260914",
+]
+
+# ---------------------------------------------------------------------------
+# Shared tooling. Every service inherits these; none of them redefine linting.
+# ---------------------------------------------------------------------------
+
+[tool.pytest.ini_options]
+testpaths = ["services"]
+addopts = "-q --strict-markers"
+markers = [
+    "live: touches a real broker API — never runs in CI, requires VOLARB_MODE=live",
+]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+# Each service root is a source root, so first-party imports sort correctly
+# from the workspace root rather than being mistaken for third-party.
+src = ["services/volarb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Greek letters are the notation for volatility maths and have no ASCII
+# equivalent; sigma is not a typo for the letter o. ASCII operators are used
+# everywhere (hyphen-minus, not U+2212).
+allowed-confusables = ["σ", "Γ", "β", "μ", "ε", "·", "²", "½", "∫"]
+
+[tool.ruff.lint.isort]
+# Add each new service package here as it lands.
+known-first-party = ["volarb"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+disallow_untyped_defs = true

@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------------
+# Secrets. Nothing in this block may ever reach a commit: a leaked Schwab
+# refresh token is full trading authority on a live brokerage account, with no
+# interactive 2FA behind it. Credentials belong in the macOS Keychain or in a
+# 0600 file OUTSIDE this tree (see volarb/config.py).
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.env
+secrets/
+tokens/
+*.token
+*.pem
+*.key
+*.p12
+schwab_token.json
+alpaca_keys.json
+
+# ---------------------------------------------------------------------------
+# Local state and market data. The journal is an audit trail, not source; the
+# parquet archive is hundreds of MB of chain snapshots.
+# ---------------------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+data/
+runs/
+archive/
+*.parquet
+
+# Kill-switch sentinel — operational state, never versioned.
+KILL
+
+# ---------------------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ---------------------------------------------------------------------------
+# Web frontend (landing page / service dashboards)
+# ---------------------------------------------------------------------------
+node_modules/
+.next/
+.nuxt/
+.svelte-kit/
+.vite/
+.turbo/
+*.tsbuildinfo
+.env.local
+.env.development.local
+.env.production.local
+
+# ---------------------------------------------------------------------------
+# macOS / editors
+# ---------------------------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/
+*.swp

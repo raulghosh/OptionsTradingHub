@@ -1,0 +1,41 @@
+[project]
+name = "volarb"
+version = "0.1.0"
+description = "Volatility arbitrage on SPX/SPY — implied vs realized vol harvest"
+requires-python = "==3.12.*"
+
+# Deliberately boring, per PLAN.md §3. Every package here runs in-process with
+# live broker credentials, so the lockfile is pinned with hashes and the deploy
+# path never auto-upgrades.
+dependencies = [
+    "numpy>=2.1,<3",
+    "scipy>=1.14,<2",
+    "pandas>=2.2,<3",
+    "pyarrow>=17",          # parquet archive for chain snapshots
+    "apscheduler>=3.10,<4", # in-process scheduler, not Airflow
+    "httpx>=0.27",
+    "python-dateutil>=2.9",
+    "pandas-market-calendars>=4.4",  # RTH session boundaries, holidays
+    # PLAN.md §3 names py_vollib; that package now emits a DeprecationWarning
+    # telling callers to import from `vollib` instead. Same authors, same API,
+    # same Let's-Be-Rational core — so we depend on the live name directly.
+    "vollib>=1.0.11",
+]
+
+[project.optional-dependencies]
+# Broker SDKs are isolated behind this extra so the vol engine, backtester and
+# test suite install and run with no brokerage dependency at all.
+brokers = [
+    "schwab-py>=1.4",
+    "alpaca-py>=0.33",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["volarb"]
+
+# Linting, typing and pytest config live in the workspace root pyproject.toml
+# so that every service is held to the same standard.
