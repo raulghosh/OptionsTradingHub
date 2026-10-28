@@ -9,19 +9,25 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
+from calscan.api.deps import ApiDeps
 from calscan.api.models import (
+    CandidateRow,
+    CandidatesSummary,
     CurvePoint,
     Freshness,
     IvtsThresholds,
     LastRun,
+    Mark,
+    PositionRow,
     Regime,
     ScheduleSlot,
     Step,
     Tenor,
     TermCurve,
+    TodayResponse,
     TradingDay,
 )
-from calscan.app.data import MarketSnapshot
+from calscan.app.data import MarketSnapshot, load_market_snapshot
 from calscan.events import EventsCalendar, is_trading_day, previous_trading_day
 from calscan.jobs.snapshot import ET, latest_expected_run, snapshot_is_stale
 from calscan.settings import AppConfig
@@ -182,3 +188,87 @@ def freshness_section(
             )
         )
     return rows
+
+
+def positions_section(session: Session) -> list[PositionRow]:
+    marks = repo.get_latest_marks(session)
+    rows: list[PositionRow] = []
+    for p in sorted(repo.get_positions(session, status="open"), key=lambda p: p["id"]):
+        m = marks.get(p["id"])
+        mark = (
+            Mark(
+                ts=_utc(m["ts"]),
+                pnl_pct=m["pnl_pct"],
+                dist_sigma=m["dist_sigma"],
+                dte1=m["dte1"],
+                ivts_now=finite(m["ivts_now"]),
+                action=m["verdict"],
+                reason=m["verdict_reason"],
+            )
+            if m
+            else None
+        )
+        rows.append(
+            PositionRow(
+                id=p["id"],
+                product=p["product"],
+                side=p["side"],
+                strike=p["strike"],
+                front_expiry=p["front_expiry"],
+                back_expiry=p["back_expiry"],
+                contracts=p["contracts"],
+                playbook=p["playbook"],
+                mark=mark,
+            )
+        )
+    return rows
+
+
+def candidates_section(session: Session, cfg: AppConfig) -> CandidatesSummary:
+    tradeable_by_product: dict[str, int] = {}
+    rows: list[CandidateRow] = []
+    newest: datetime | None = None
+    for product in cfg.products:
+        ts, candidates = repo.get_candidates(session, product)
+        if ts is not None and (newest is None or ts > newest):
+            newest = ts
+        tradeable_by_product[product] = 0
+        for c in candidates:
+            failed = [gate for gate, ok in c["gates_passed"].items() if not ok]
+            tradeable_by_product[product] += not failed
+            rows.append(
+                CandidateRow(
+                    product=product,
+                    side=c["side"],
+                    strike=c["strike"],
+                    front_expiry=c["front_expiry"],
+                    back_expiry=c["back_expiry"],
+                    ratio=c["ratio"],
+                    iv1=c["iv1"],
+                    iv2=c["iv2"],
+                    debit_mid=c["debit_mid"],
+                    net_theta=c["net_theta"],
+                    soft_score=c["soft_score"],
+                    failed_gates=failed,
+                )
+            )
+    rows.sort(key=lambda r: (bool(r.failed_gates), -r.soft_score))  # tradeable first
+    return CandidatesSummary(
+        snapshot_ts=_utc(newest) if newest else None,
+        tradeable_by_product=tradeable_by_product,
+        top=rows[:4],
+    )
+
+
+def build_today(session: Session, deps: ApiDeps, now: datetime) -> TodayResponse:
+    snap = load_market_snapshot(session, deps.cfg, deps.events)
+    return TodayResponse(
+        regime=regime_section(snap, deps.cfg),
+        curves=curves_section(snap),
+        trading_day=trading_day_section(session, deps.cfg, deps.events, now),
+        last_run=last_run_section(session, deps.cfg, deps.events, now),
+        freshness=freshness_section(session, deps.cfg, deps.events, now),
+        credentials=deps.credentials(),
+        positions=positions_section(session),
+        candidates=candidates_section(session, deps.cfg),
+    )

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from calscan.api.deps import ApiDeps
+from calscan.api.models import Credentials
 from calscan.app.data import load_fixture_chain
 from calscan.domain.models import Chain
 from calscan.events import EventsCalendar
@@ -81,3 +83,19 @@ def seeded_session_factory(tmp_path: Path, now: datetime = NOW) -> sessionmaker[
     with factory() as session:
         run_snapshot(session, CFG, fake_sources(), NO_EVENTS, Recorder(), now=now)
     return factory
+
+
+def make_deps(tmp_path: Path, **overrides: object) -> ApiDeps:
+    base: dict[str, object] = dict(
+        session_factory=seeded_session_factory(tmp_path),
+        cfg=CFG,
+        events=NO_EVENTS,
+        sources=fake_sources,
+        notify=Recorder(),
+        credentials=lambda: Credentials(
+            schwab_token_age_days=3.1, schwab_token_lifetime_days=7, alpaca_keys_present=True
+        ),
+        clock=lambda: NOW,
+    )
+    base.update(overrides)
+    return ApiDeps(**base)  # type: ignore[arg-type]

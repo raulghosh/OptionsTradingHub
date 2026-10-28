@@ -2,29 +2,13 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from snapshot_fakes import CFG, NO_EVENTS, NOW, Recorder, fake_sources, seeded_session_factory
+from snapshot_fakes import CFG, make_deps, seeded_session_factory
 
 from calscan.api import serve
 from calscan.api.app import create_app
-from calscan.api.deps import ApiDeps, build_deps
+from calscan.api.deps import build_deps
 from calscan.api.models import Credentials
 from calscan.settings import Secrets, Settings
-
-
-def make_deps(tmp_path: Path, **overrides: object) -> ApiDeps:
-    base: dict[str, object] = dict(
-        session_factory=seeded_session_factory(tmp_path),
-        cfg=CFG,
-        events=NO_EVENTS,
-        sources=fake_sources,
-        notify=Recorder(),
-        credentials=lambda: Credentials(
-            schwab_token_age_days=3.1, schwab_token_lifetime_days=7, alpaca_keys_present=True
-        ),
-        clock=lambda: NOW,
-    )
-    base.update(overrides)
-    return ApiDeps(**base)  # type: ignore[arg-type]
 
 
 def test_health(tmp_path: Path) -> None:
