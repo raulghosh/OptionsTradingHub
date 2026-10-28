@@ -25,7 +25,8 @@ export default tseslint.config(
         "error",
         {
           patterns: SERVICES.filter((s) => s !== service).map((other) => ({
-            group: [`**/services/${other}/**`, `**/services/${other}`],
+            // A regex, not a glob: globs miss relative paths such as "../Other/x".
+            regex: `(^|/)${other}(/|$)`,
             message: "Services may not import from each other; share through src/platform/.",
           })),
         },
@@ -39,7 +40,8 @@ export default tseslint.config(
         "error",
         {
           patterns: [
-            { group: ["**/services/**"], message: "platform/ must not depend on a service." },
+            // "services/<Id>/…", not platform's own ./services registry module.
+            { regex: "(^|/)services/", message: "platform/ must not depend on a service." },
           ],
         },
       ],

@@ -1,0 +1,94 @@
+.hub {
+  display: flex;
+  align-items: center;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.hub-mark {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 650;
+  font-variation-settings: "wdth" 112;
+  letter-spacing: -0.01em;
+}
+
+.hub-service {
+  color: var(--ink-2);
+}
+
+.hub-service b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.hub-extra {
+  margin-left: auto;
+}
+
+.landing {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+}
+
+.landing-title {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  font-variation-settings: "wdth" 112;
+  margin: 0 0 16px;
+}
+
+.landing-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.landing-row {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.landing-name {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 0 0 2px;
+}
+
+.landing-name a {
+  color: var(--ink);
+}
+
+.landing-mandate {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.landing-status {
+  margin: 6px 0 0;
+}
+
+.landing-status:empty {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .hub {
+    padding: 12px 16px;
+  }
+
+  .hub-extra {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .landing {
+    padding: 28px 16px 48px;
+  }
+}
