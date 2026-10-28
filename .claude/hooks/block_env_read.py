@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """PreToolUse hook: stop Claude from reading or modifying .env secret files.
 
-Templates (.env.example / .sample / .template) stay readable. For Bash this is best-effort:
-it blocks any command that names a .env file, but can't see through indirection such as
-shell globs (`cat .e*`) or a recursive grep over the whole tree.
+Lives at the workspace root and applies to every service: Claude Code only
+reads .claude/settings.json from the project root, so a copy nested under
+services/ would be inert. Matching is on basename, so a .env at any depth is
+covered.
+
+Templates (.env.example / .sample / .template) stay readable. For Bash this is
+best-effort: it blocks any command that names a .env file, but can't see
+through indirection such as shell globs (`cat .e*`) or a recursive grep over
+the whole tree.
 """
 
 import json

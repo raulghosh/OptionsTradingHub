@@ -38,6 +38,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/calscan"]
 
+# Lint override, justified per CLAUDE.md: this service predates the hub and its
+# ~40 files were written at line-length 100. Reformatting them to the hub's 88
+# would bury the migration diff in whitespace churn. Ruff resolves the nearest
+# config, so these files keep 100 while the rest of the workspace stays at 88.
+# Narrow this to the root default when these files are next touched in bulk.
 [tool.ruff]
 line-length = 100
 target-version = "py311"

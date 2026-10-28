@@ -4,7 +4,14 @@
     {
       "name": "calscan-streamlit",
       "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "streamlit", "run", "src/calscan/app/Home.py", "--server.headless", "true"],
+      "runtimeArgs": [
+        "run",
+        "streamlit",
+        "run",
+        "services/CalendarSpreadsTrading/src/calscan/app/Home.py",
+        "--server.headless",
+        "true"
+      ],
       "port": 8501
     }
   ]

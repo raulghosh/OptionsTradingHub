@@ -6,7 +6,12 @@ from pathlib import Path
 
 import pytest
 
-HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "block_env_read.py"
+# The hook lives at the workspace root, not in this service: Claude Code only
+# reads .claude/settings.json from the project root, so a copy nested under
+# services/ would be inert. Secrets protection is genuinely shared across every
+# service, which is what earns it a place in the shared layer.
+#     services/CalendarSpreadsTrading/tests/ -> parents[3] == workspace root
+HOOK = Path(__file__).resolve().parents[3] / ".claude" / "hooks" / "block_env_read.py"
 _spec = importlib.util.spec_from_file_location("block_env_read", HOOK)
 assert _spec is not None and _spec.loader is not None
 hook = importlib.util.module_from_spec(_spec)

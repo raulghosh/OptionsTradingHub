@@ -16,14 +16,21 @@ lowercase per PEP 8. See [CLAUDE.md](CLAUDE.md) for the full convention.
 
 ```
 OptionsTradingHub/
-├── pyproject.toml              workspace root — shared ruff/mypy/pytest config, one lockfile
+├── pyproject.toml                workspace root — shared ruff/mypy/pytest config, one lockfile
 ├── uv.lock
-├── CLAUDE.md                   working conventions
+├── CLAUDE.md                     working conventions
+├── .claude/
+│   ├── settings.json             shared: blocks reads/edits of .env and token files
+│   └── hooks/block_env_read.py
 └── services/
-    └── VolatilityArbitrage/    displayed as "Volatility Arbitrage"
-        ├── PLAN.md             strategy thesis, phase plan, risk limits, kill criteria
-        ├── pyproject.toml      service deps only; tooling config is inherited
-        ├── volarb/             the Python package
+    ├── VolatilityArbitrage/      displayed as "Volatility Arbitrage"
+    │   ├── PLAN.md               strategy thesis, phase plan, risk limits, kill criteria
+    │   ├── volarb/               the Python package
+    │   └── tests/
+    └── CalendarSpreadsTrading/   displayed as "Calendar Spreads Trading"
+        ├── config.yaml           thresholds; events.yaml for the macro calendar
+        ├── scripts/              snapshot runner, launchd installer, Schwab login
+        ├── src/calscan/          the Python package, incl. its own Streamlit app
         └── tests/
 ```
 
@@ -31,7 +38,13 @@ OptionsTradingHub/
 
 | Service | Display name | Status | What it does |
 |---|---|---|---|
+| `CalendarSpreadsTrading` | Calendar Spreads Trading | working, decision-support only | Calendar-spread regime detection and scanner across the vol surface and term structure, with a sigma calculator, scenario grid, position marks and an exit tree. Places no orders. Six-page Streamlit UI. |
 | `VolatilityArbitrage` | Volatility Arbitrage | foundations landed | Harvests the variance risk premium on SPX/SPY — sells delta-hedged premium when implied vol exceeds a forecast of realized vol. See [PLAN.md](services/VolatilityArbitrage/PLAN.md). |
+
+Note the two sit at different maturities and with different mandates:
+`CalendarSpreadsTrading` is live decision-support that deliberately never sends
+an order, while `VolatilityArbitrage` is being built to trade. Do not assume a
+shared execution path between them.
 
 Planned: shared auth and session handling, the service registry and landing
 page. Each service keeps its own UI — the hub shell provides login and the
@@ -41,9 +54,12 @@ tiles, and what sits behind a tile belongs to that service.
 
 ```sh
 uv sync --group dev          # one dev environment for the whole workspace
-uv run pytest                # every service's tests
+uv run pytest                # every service's tests (249)
 uv run ruff check .
 uv run mypy services/VolatilityArbitrage/volarb
+
+# Calendar Spreads Trading UI
+uv run streamlit run services/CalendarSpreadsTrading/src/calscan/app/Home.py
 ```
 
 `uv run pytest` works after a plain `uv sync` because the workspace root

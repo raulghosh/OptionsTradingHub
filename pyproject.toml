@@ -9,6 +9,7 @@ requires-python = "==3.12.*"
 # explicitly beats relying on `uv sync --all-packages`, which silently yields an
 # empty environment if anyone forgets the flag.
 dependencies = [
+    "calscan",
     "volarb",
 ]
 
@@ -24,6 +25,7 @@ package = false
 members = ["services/*"]
 
 [tool.uv.sources]
+calscan = { workspace = true }
 volarb = { workspace = true }
 
 [dependency-groups]
@@ -52,7 +54,7 @@ line-length = 88
 target-version = "py312"
 # Each service root is a source root, so first-party imports sort correctly
 # from the workspace root rather than being mistaken for third-party.
-src = ["services/VolatilityArbitrage"]
+src = ["services/VolatilityArbitrage", "services/CalendarSpreadsTrading/src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
@@ -63,7 +65,7 @@ allowed-confusables = ["σ", "Γ", "β", "μ", "ε", "·", "²", "½", "∫"]
 
 [tool.ruff.lint.isort]
 # Add each new service package here as it lands.
-known-first-party = ["volarb"]
+known-first-party = ["calscan", "volarb"]
 
 [tool.mypy]
 python_version = "3.12"
