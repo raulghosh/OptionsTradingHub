@@ -6,8 +6,16 @@ import pytest
 from snapshot_fakes import CFG, NO_EVENTS, NOW, seeded_session_factory
 
 from calscan.api.models import IvtsThresholds
-from calscan.api.today import curves_section, finite, regime_section, trading_day_section
+from calscan.api.today import (
+    curves_section,
+    finite,
+    freshness_section,
+    last_run_section,
+    regime_section,
+    trading_day_section,
+)
 from calscan.app.data import MarketSnapshot, load_market_snapshot
+from calscan.store.db import get_engine, get_session_factory
 
 
 def _snapshot(tmp_path: Path) -> MarketSnapshot:
@@ -73,3 +81,31 @@ def test_weekend_has_no_slots(tmp_path: Path) -> None:
 
 def test_finite() -> None:
     assert [finite(x) for x in (None, float("nan"), float("inf"), 1.5)] == [None, None, None, 1.5]
+
+
+def test_last_run_after_seed(tmp_path: Path) -> None:
+    with seeded_session_factory(tmp_path)() as s:
+        run = last_run_section(s, CFG, NO_EVENTS, NOW)
+    assert run is not None and run.ok and run.ts.tzinfo is not None
+    assert run.stale is False and run.steps[0].name == "vix_history"
+
+
+def test_last_run_stale_when_slot_missed(tmp_path: Path) -> None:
+    with seeded_session_factory(tmp_path)() as s:
+        run = last_run_section(s, CFG, NO_EVENTS, NOW + timedelta(hours=3))
+    assert run is not None and run.stale
+
+
+def test_empty_db_has_no_last_run_and_unfresh_rows(tmp_path: Path) -> None:
+    with get_session_factory(get_engine(tmp_path / "empty.db"))() as s:
+        assert last_run_section(s, CFG, NO_EVENTS, NOW) is None
+        rows = freshness_section(s, CFG, NO_EVENTS, NOW)
+    assert rows and all(not r.fresh and r.latest is None for r in rows)
+
+
+def test_freshness_after_seed(tmp_path: Path) -> None:
+    with seeded_session_factory(tmp_path)() as s:
+        rows = freshness_section(s, CFG, NO_EVENTS, NOW)
+    assert [r.source for r in rows][:2] == ["VIX family", "SPY daily bars"]
+    assert {r.source for r in rows} >= {f"{p} chain" for p in CFG.products}
+    assert all(r.fresh for r in rows)

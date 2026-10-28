@@ -4,23 +4,26 @@ UI only formats. Mirrors app/Home.py until Streamlit is retired."""
 from __future__ import annotations
 
 import math
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Literal
 
 from sqlalchemy.orm import Session
 
 from calscan.api.models import (
     CurvePoint,
+    Freshness,
     IvtsThresholds,
+    LastRun,
     Regime,
     ScheduleSlot,
+    Step,
     Tenor,
     TermCurve,
     TradingDay,
 )
 from calscan.app.data import MarketSnapshot
-from calscan.events import EventsCalendar, is_trading_day
-from calscan.jobs.snapshot import ET
+from calscan.events import EventsCalendar, is_trading_day, previous_trading_day
+from calscan.jobs.snapshot import ET, latest_expected_run, snapshot_is_stale
 from calscan.settings import AppConfig
 from calscan.store import repo
 
@@ -107,3 +110,75 @@ def trading_day_section(
             state = "missed" if now >= start + grace else "due"
         slots.append(ScheduleSlot(time_et=f"{start:%H:%M}", state=state))
     return TradingDay(now=now, is_trading_day=True, slots=slots)
+
+
+def _utc(ts: datetime) -> datetime:
+    """DB timestamps are naive UTC; the API always says so explicitly."""
+    return ts.replace(tzinfo=UTC)
+
+
+def last_run_section(
+    session: Session, cfg: AppConfig, events: EventsCalendar, now: datetime
+) -> LastRun | None:
+    run = repo.get_latest_snapshot_run(session)
+    if run is None:
+        return None
+    expected = latest_expected_run(now, cfg.schedule.run_times_et, events)
+    return LastRun(
+        ts=_utc(run["ts"]),
+        ok=run["ok"],
+        steps=[Step(**step) for step in run["report"]["steps"]],
+        alerts=list(run["report"]["alerts"]),
+        stale=snapshot_is_stale(run["ts"], now, cfg, events),
+        expected_run=expected.astimezone(UTC) if expected else None,
+    )
+
+
+def freshness_section(
+    session: Session, cfg: AppConfig, events: EventsCalendar, now: datetime
+) -> list[Freshness]:
+    """Each source judged against the trading calendar, as on Home.py's Data freshness table."""
+    expected_close = previous_trading_day(now.astimezone(ET).date(), events)
+
+    def daily(source: str, last: date | None) -> Freshness:
+        fresh = last is not None and last >= expected_close
+        return Freshness(
+            source=source,
+            latest=last.isoformat() if last else None,
+            fresh=fresh,
+            note="" if fresh else f"expected a close from {expected_close.isoformat()}",
+        )
+
+    def snapshot(source: str, ts: datetime | None) -> Freshness:
+        fresh = ts is not None and not snapshot_is_stale(ts, now, cfg, events)
+        return Freshness(
+            source=source,
+            latest=_utc(ts).isoformat() if ts else None,
+            fresh=fresh,
+            note="" if fresh else "missed the latest scheduled run",
+        )
+
+    vix_df = repo.get_vix_family_daily(session)
+    spy_df = repo.get_spy_daily(session)
+    curves = repo.get_latest_atm_curves(session)
+    rows = [
+        daily("VIX family", vix_df.index[-1].date() if len(vix_df) else None),
+        daily("SPY daily bars", spy_df.index[-1].date() if len(spy_df) else None),
+    ]
+    rows += [
+        snapshot(
+            f"{product} chain", curves[product][0]["snapshot_ts"] if product in curves else None
+        )
+        for product in cfg.products
+    ]
+    open_ids = [p["id"] for p in repo.get_positions(session, status="open")]
+    if open_ids:  # the least recently marked open position sets the status
+        marks = repo.get_latest_marks(session)
+        oldest = [marks[i]["ts"] if i in marks else None for i in open_ids]
+        rows.append(
+            snapshot(
+                f"Marks for {len(open_ids)} open position(s)",
+                None if None in oldest else min(ts for ts in oldest if ts is not None),
+            )
+        )
+    return rows
