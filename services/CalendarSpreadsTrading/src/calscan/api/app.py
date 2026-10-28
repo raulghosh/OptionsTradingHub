@@ -24,9 +24,7 @@ RUN_LOCK = threading.Lock()
 def create_app(deps: ApiDeps) -> FastAPI:
     app = FastAPI(title="Calendar Spreads Trading API")
     # DNS rebinding: a hostile page whose name resolves to 127.0.0.1 still sends its own Host.
-    app.add_middleware(
-        TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"]
-    )
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 
     @app.middleware("http")
     async def require_client_header(

@@ -2,6 +2,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from snapshot_fakes import CFG, NOW, make_deps, seeded_session_factory
 
@@ -13,8 +14,13 @@ from calscan.api.models import Credentials
 from calscan.settings import Secrets, Settings
 
 
+def _client(app: FastAPI) -> TestClient:
+    """The UI reaches the API as 127.0.0.1 (via the Vite proxy); so do the tests."""
+    return TestClient(app, base_url="http://127.0.0.1")
+
+
 def test_health(tmp_path: Path) -> None:
-    client = TestClient(create_app(make_deps(tmp_path)))
+    client = _client(create_app(make_deps(tmp_path)))
     assert client.get("/api/CalendarSpreadsTrading/health").json() == {"ok": True}
 
 
@@ -52,7 +58,7 @@ H = {"X-Calscan-Client": "web"}
 
 
 def test_today_endpoint_shape(tmp_path: Path) -> None:
-    body = TestClient(create_app(make_deps(tmp_path))).get(f"{PREFIX}/today").json()
+    body = _client(create_app(make_deps(tmp_path))).get(f"{PREFIX}/today").json()
     assert set(body) == {
         "regime", "curves", "trading_day", "last_run", "freshness", "credentials",
         "positions", "candidates",
@@ -61,13 +67,13 @@ def test_today_endpoint_shape(tmp_path: Path) -> None:
 
 
 def test_run_snapshot(tmp_path: Path) -> None:
-    client = TestClient(create_app(make_deps(tmp_path, clock=lambda: NOW + timedelta(hours=3))))
+    client = _client(create_app(make_deps(tmp_path, clock=lambda: NOW + timedelta(hours=3))))
     r = client.post(f"{PREFIX}/snapshot-runs", headers=H)
     assert r.status_code == 200 and r.json()["ok"] is True
 
 
 def test_second_run_while_one_is_running_gets_409(tmp_path: Path) -> None:
-    client = TestClient(create_app(make_deps(tmp_path)))
+    client = _client(create_app(make_deps(tmp_path)))
     assert app_module.RUN_LOCK.acquire(blocking=False)  # stands in for a run in flight
     try:
         r = client.post(f"{PREFIX}/snapshot-runs", headers=H)
@@ -77,12 +83,12 @@ def test_second_run_while_one_is_running_gets_409(tmp_path: Path) -> None:
 
 
 def test_post_without_client_header_is_refused(tmp_path: Path) -> None:
-    r = TestClient(create_app(make_deps(tmp_path))).post(f"{PREFIX}/snapshot-runs")
+    r = _client(create_app(make_deps(tmp_path))).post(f"{PREFIX}/snapshot-runs")
     assert r.status_code == 403
 
 
 def test_unknown_host_is_refused(tmp_path: Path) -> None:
-    client = TestClient(create_app(make_deps(tmp_path)))
+    client = _client(create_app(make_deps(tmp_path)))
     assert client.get(f"{PREFIX}/health", headers={"Host": "evil.example"}).status_code == 400
 
 
@@ -94,3 +100,9 @@ def test_committed_openapi_is_current(tmp_path: Path) -> None:
     out = tmp_path / "openapi.json"
     openapi_export.main([str(out)])
     assert out.read_text() == committed.read_text(), "run `npm run gen:api` in web/"
+
+
+def test_test_only_host_name_is_refused(tmp_path: Path) -> None:
+    # TestClient's default Host; it must not be on the production allowlist.
+    client = TestClient(create_app(make_deps(tmp_path)))
+    assert client.get(f"{PREFIX}/health").status_code == 400
