@@ -216,6 +216,12 @@ def get_latest_snapshot_run(session: Session) -> dict[str, Any] | None:
     return _row_to_dict(run) if run else None
 
 
+def get_snapshot_runs_since(session: Session, since: datetime) -> list[dict[str, Any]]:
+    """Snapshot runs with ts >= `since` (naive UTC), oldest first."""
+    stmt = select(SnapshotRun).where(SnapshotRun.ts >= since).order_by(SnapshotRun.ts)
+    return [_row_to_dict(r) for r in session.scalars(stmt).all()]
+
+
 def get_latest_term_structure(
     session: Session, before: datetime | None = None
 ) -> dict[str, dict[str, Any]]:
