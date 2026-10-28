@@ -13,8 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from calscan.adapters.schwab import login  # noqa: E402
-from calscan.settings import Secrets  # noqa: E402
+from calscan.adapters.schwab import login
+from calscan.settings import Secrets
 
 if __name__ == "__main__":
     secrets = Secrets()

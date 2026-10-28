@@ -1,7 +1,7 @@
 """Calendar net greeks. Build plan §5.5.
 
 Per-contract greeks from the API are per share; the caller scales by multiplier · contracts.
-Net = back − front, i.e. long the back leg, short the front leg (a long calendar).
+Net = back - front, i.e. long the back leg, short the front leg (a long calendar).
 """
 
 from __future__ import annotations
@@ -72,7 +72,7 @@ def atm_approx_vega(spot: float, t: float) -> float:
 
 
 def atm_approx_theta(spot: float, sigma: float, t: float) -> float:
-    """Black-Scholes ATM approximation: Theta ≈ −0.2·S·σ/√T (annualized)."""
+    """Black-Scholes ATM approximation: Theta ≈ -0.2·S·σ/√T (annualized)."""
     return -0.2 * spot * sigma / math.sqrt(t)
 
 

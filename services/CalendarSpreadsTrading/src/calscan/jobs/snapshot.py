@@ -186,7 +186,7 @@ def _store_chain(
     bad = next((p for p in points if not lo <= p.atm_iv <= hi), None)
     if bad is not None:
         raise ValueError(
-            f"ATM IV {bad.atm_iv:.4f} at {bad.expiry} is outside the sanity range {lo}–{hi} — "
+            f"ATM IV {bad.atm_iv:.4f} at {bad.expiry} is outside the sanity range {lo}-{hi} — "
             f"likely a unit error in the feed; nothing stored for {product}"
         )
     repo.upsert_atm_curve(

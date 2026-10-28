@@ -114,7 +114,7 @@ col3.metric(
 
 st.subheader("Vol-shock weighted vega (per contract)")
 st.caption(
-    "weighted_vega(α) = vega_back·(T1/T2)^α − vega_front — how the position's vega exposure "
+    "weighted_vega(α) = vega_back·(T1/T2)^α - vega_front — how the position's vega exposure "
     "reads if back-month vol moves only (T1/T2)^α as much as front-month vol (§5.5)."
 )
 st.table(

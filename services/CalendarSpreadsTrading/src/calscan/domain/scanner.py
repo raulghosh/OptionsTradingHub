@@ -62,7 +62,7 @@ class Candidate:
     ratio: float
     fwd_vol: float
     debit_mid: float
-    greeks: CalendarGreeks  # per 1 contract (× multiplier)
+    greeks: CalendarGreeks  # per 1 contract (x multiplier)
     gates: Gates
     soft_score: int
 

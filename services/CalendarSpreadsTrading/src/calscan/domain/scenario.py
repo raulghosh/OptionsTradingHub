@@ -1,4 +1,4 @@
-"""Own Black-Scholes pricer + the spot×IV×twist scenario grid. Build plan §5.8."""
+"""Own Black-Scholes pricer + the spotxIVxtwist scenario grid. Build plan §5.8."""
 
 from __future__ import annotations
 
@@ -159,7 +159,7 @@ def scenario_grid(
 ) -> ScenarioGrid:
     """Reprices both legs at `spot·(1 + move·σ1_daily·√horizon)` (== spot + move·sigma_pts(spot,
     front_iv, horizon)) for each spot move, with front/back IV shifted by paired shock
-    scenarios, at the given horizon (defaults to min(7, front_dte − 1))."""
+    scenarios, at the given horizon (defaults to min(7, front_dte - 1))."""
     horizon = horizon_days if horizon_days is not None else default_horizon_days(front_dte)
     horizon = min(horizon, front_dte - 1, back_dte - 1)
     horizon = max(horizon, 0)

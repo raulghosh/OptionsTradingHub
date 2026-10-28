@@ -21,7 +21,9 @@ OptionsTradingHub/
 ├── CLAUDE.md                     working conventions
 ├── .claude/
 │   ├── settings.json             shared: blocks reads/edits of .env and token files
-│   └── hooks/block_env_read.py
+│   ├── hooks/block_env_read.py
+│   └── launch.json               dev-server launch configs, paths from the workspace root
+├── tests/                        tests for the shared layer (e.g. the secrets hook)
 └── services/
     ├── VolatilityArbitrage/      displayed as "Volatility Arbitrage"
     │   ├── PLAN.md               strategy thesis, phase plan, risk limits, kill criteria
@@ -54,7 +56,7 @@ tiles, and what sits behind a tile belongs to that service.
 
 ```sh
 uv sync --group dev          # one dev environment for the whole workspace
-uv run pytest                # every service's tests (249)
+uv run pytest                # every service's tests, plus the shared layer's
 uv run ruff check .
 uv run mypy services/VolatilityArbitrage/volarb
 
@@ -71,7 +73,9 @@ remember.
 1. `services/<PascalCaseId>/pyproject.toml` with a `[project]` table and its own
    dependencies. Prefer inheriting ruff/mypy/pytest config from the root; a
    service may override lint specifics in its own `pyproject.toml` when
-   existing code requires it, and should say why.
+   existing code requires it, and should say why. A `[tool.ruff]` table there
+   must start with `extend = "../../pyproject.toml"` — ruff does not merge
+   parent configs on its own, so without it the hub's rules silently vanish.
 2. Add the package name to the root `dependencies` and to `[tool.uv.sources]`
    as `{ workspace = true }`.
 3. Add the package to `[tool.ruff.lint.isort] known-first-party` and the

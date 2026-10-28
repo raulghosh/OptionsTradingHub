@@ -1,14 +1,12 @@
 {
   "permissions": {
     "deny": [
-      "Read(.env)",
-      "Edit(.env)",
       "Read(**/.env)",
       "Edit(**/.env)",
-      "Read(**/.env.local)",
-      "Edit(**/.env.local)",
       "Read(**/schwab_token*.json)",
-      "Edit(**/schwab_token*.json)"
+      "Edit(**/schwab_token*.json)",
+      "Read(~/.volarb/**)",
+      "Edit(~/.volarb/**)"
     ]
   },
   "hooks": {

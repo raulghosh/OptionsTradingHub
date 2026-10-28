@@ -28,7 +28,7 @@ def d_from_strike(strike: float, spot: float, iv: float, dte: float) -> float:
 
 
 def delta_from_d(d: float) -> float:
-    """Call-side flat-vol-approximation delta. Put delta = call delta − 1."""
+    """Call-side flat-vol-approximation delta. Put delta = call delta - 1."""
     return float(1 - norm.cdf(d))
 
 

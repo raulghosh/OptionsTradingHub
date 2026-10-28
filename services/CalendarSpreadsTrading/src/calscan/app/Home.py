@@ -61,11 +61,13 @@ if not (secrets.alpaca_api_key and secrets.alpaca_secret_key):
     st.error("Alpaca: ALPACA_API_KEY / ALPACA_SECRET_KEY not set — no SPY history or SPY chain.")
 
 if st.button("Run snapshot now", type="primary"):
-    with st.spinner("Running snapshot — fetching CBOE, Alpaca and Schwab data…"):
-        with session_factory() as session:  # type: ignore[operator]
-            run_snapshot(
-                session, cfg, live_sources(settings), events, notify=alert_sender(cfg, secrets)
-            )
+    with (
+        st.spinner("Running snapshot — fetching CBOE, Alpaca and Schwab data…"),
+        session_factory() as session,  # type: ignore[operator]
+    ):
+        run_snapshot(
+            session, cfg, live_sources(settings), events, notify=alert_sender(cfg, secrets)
+        )
     st.rerun()
 
 with session_factory() as session:  # type: ignore[operator]

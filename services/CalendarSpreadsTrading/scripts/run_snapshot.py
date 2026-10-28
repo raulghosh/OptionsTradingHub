@@ -11,10 +11,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from calscan.events import is_trading_day, load_events  # noqa: E402
-from calscan.jobs.snapshot import ET, alert_sender, live_sources, run_snapshot  # noqa: E402
-from calscan.settings import Settings  # noqa: E402
-from calscan.store.db import get_engine, get_session_factory  # noqa: E402
+from calscan.events import is_trading_day, load_events
+from calscan.jobs.snapshot import ET, alert_sender, live_sources, run_snapshot
+from calscan.settings import Settings
+from calscan.store.db import get_engine, get_session_factory
 
 
 def main() -> int:

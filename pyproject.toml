@@ -39,11 +39,13 @@ dev = [
 ]
 
 # ---------------------------------------------------------------------------
-# Shared tooling. Every service inherits these; none of them redefine linting.
+# Shared tooling. Every service inherits these. A service that overrides ruff
+# settings must `extend` this file and override only what differs, so the
+# shared rule set still applies to it.
 # ---------------------------------------------------------------------------
 
 [tool.pytest.ini_options]
-testpaths = ["services"]
+testpaths = ["services", "tests"]
 addopts = "-q --strict-markers"
 markers = [
     "live: touches a real broker API — never runs in CI, requires VOLARB_MODE=live",
@@ -61,7 +63,7 @@ select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 # Greek letters are the notation for volatility maths and have no ASCII
 # equivalent; sigma is not a typo for the letter o. ASCII operators are used
 # everywhere (hyphen-minus, not U+2212).
-allowed-confusables = ["σ", "Γ", "β", "μ", "ε", "·", "²", "½", "∫"]
+allowed-confusables = ["σ", "Γ", "α", "β", "μ", "ε", "·", "²", "½", "∫"]
 
 [tool.ruff.lint.isort]
 # Add each new service package here as it lands.

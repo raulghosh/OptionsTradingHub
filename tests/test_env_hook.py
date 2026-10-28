@@ -6,12 +6,11 @@ from pathlib import Path
 
 import pytest
 
-# The hook lives at the workspace root, not in this service: Claude Code only
-# reads .claude/settings.json from the project root, so a copy nested under
-# services/ would be inert. Secrets protection is genuinely shared across every
-# service, which is what earns it a place in the shared layer.
-#     services/CalendarSpreadsTrading/tests/ -> parents[3] == workspace root
-HOOK = Path(__file__).resolve().parents[3] / ".claude" / "hooks" / "block_env_read.py"
+# Tests for the shared layer live in the workspace-root tests/, beside the
+# services rather than inside one, so no single service owns the coverage of
+# something every service depends on.
+#     tests/ -> parents[1] == workspace root
+HOOK = Path(__file__).resolve().parents[1] / ".claude" / "hooks" / "block_env_read.py"
 _spec = importlib.util.spec_from_file_location("block_env_read", HOOK)
 assert _spec is not None and _spec.loader is not None
 hook = importlib.util.module_from_spec(_spec)
@@ -34,6 +33,22 @@ _spec.loader.exec_module(hook)
         ("Bash", {"command": "source .env && env"}),
         ("Bash", {"command": "cp .env.example .env"}),
         ("Bash", {"command": "head .env.production"}),
+        ("Bash", {"command": "cat .env{,}"}),
+        ("Bash", {"command": "cp .env{,.bak}"}),
+        ("Bash", {"command": "cat .env.local.bak"}),
+        # Brokerage token files, by every tool.
+        ("Read", {"file_path": "/repo/services/X/data/schwab_token.json"}),
+        ("Read", {"file_path": "/Users/x/.volarb/schwab_token_live.json"}),
+        ("Read", {"file_path": "~/.volarb/schwab_token_paper.json"}),
+        ("Read", {"file_path": "~/.volarb/anything_else"}),
+        ("Edit", {"file_path": "data/schwab_token.json"}),
+        ("Grep", {"path": "/Users/x/.volarb", "pattern": "refresh"}),
+        ("Grep", {"path": "/repo", "pattern": "refresh", "glob": "schwab_token*"}),
+        ("Bash", {"command": "cat services/X/data/schwab_token.json"}),
+        ("Bash", {"command": "cat data/schwab_token*"}),
+        ("Bash", {"command": "cat ~/.volarb/schwab_token_live.json"}),
+        ("Bash", {"command": "ls ~/.volarb"}),
+        ("Bash", {"command": "tar czf t.tgz $HOME/.volarb/"}),
     ],
 )
 def test_blocks_secret_env_access(tool: str, params: dict[str, object]) -> None:
@@ -50,6 +65,12 @@ def test_blocks_secret_env_access(tool: str, params: dict[str, object]) -> None:
         ("Bash", {"command": "uv run pytest -q"}),
         ("Bash", {"command": ".venv/bin/python -c 'import os; os.environ'"}),
         ("Bash", {"command": "grep -n env_file src/calscan/settings.py"}),
+        ("Bash", {"command": "cp .env.example.bak /tmp/x"}),
+        # Code that merely mentions tokens or the volarb package is not a secret.
+        ("Bash", {"command": "grep -n schwab_token_path src/calscan/settings.py"}),
+        ("Bash", {"command": "uv run mypy services/VolatilityArbitrage/volarb"}),
+        ("Bash", {"command": "python -m volarb.config"}),
+        ("Read", {"file_path": "/repo/services/VolatilityArbitrage/volarb/config.py"}),
     ],
 )
 def test_allows_everything_else(tool: str, params: dict[str, object]) -> None:

@@ -52,7 +52,7 @@ def _business_days(end: date, n: int) -> list[date]:
 
 def _vix_csv(symbol: str) -> str:
     level = {"VIX": 15.0, "VIX9D": 14.5, "VIX3M": 17.5, "VIX6M": 18.5}[symbol]
-    wave = math.cos if symbol == "VIX3M" else math.sin  # so VIX3M − VIX (slope_z) varies
+    wave = math.cos if symbol == "VIX3M" else math.sin  # so VIX3M - VIX (slope_z) varies
     lines = ["DATE,OPEN,HIGH,LOW,CLOSE"]
     for i, d in enumerate(_business_days(LAST_CLOSE, 300)):
         v = level + 0.5 * wave(i / 7)

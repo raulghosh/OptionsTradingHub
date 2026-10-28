@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from calscan.settings import REPO_ROOT, AppConfig  # noqa: E402
+from calscan.settings import REPO_ROOT, AppConfig
 
 LABEL = "com.calscan.snapshot"
 PLIST_PATH = Path.home() / "Library" / "LaunchAgents" / f"{LABEL}.plist"

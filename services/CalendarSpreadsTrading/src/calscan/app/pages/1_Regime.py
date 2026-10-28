@@ -65,7 +65,7 @@ if latest[["vix", "vix3m"]].notna().all():
     st.metric("IVTS (VIX / VIX3M)", f"{ivts_val:.3f}")
 
 # --- slope_z history ---
-st.subheader("Slope z-score (VIX3M − VIX, 252d window)")
+st.subheader("Slope z-score (VIX3M - VIX, 252d window)")
 slope_z = termstructure.slope_z_series(
     vix_df["vix"], vix_df["vix3m"], window=cfg.regime.slope_z_window_days
 )
