@@ -1,0 +1,106 @@
+/* Hub-wide design tokens (docs/superpowers/specs/2026-10-28-react-frontend-design.md).
+   UI chrome is monochrome; colour is reserved for data, regime polarity and status. Chart
+   colours were validated for colour-vision deficiency in both themes. */
+
+:root {
+  color-scheme: light;
+  --paper: #f3f5f4;
+  --surface: #fbfcfc;
+  --ink: #14232b;
+  --ink-2: #4a5a62;
+  --rule: #d5dcda;
+  --focus: #2a78d6;
+  --carry: #2a78d6;
+  --mid: #c9cfcd;
+  --backw: #d03b3b;
+  --curve-0: #1c5cab;
+  --curve-5: #5598e7;
+  --curve-20: #86b6ef;
+  --good: #0ca30c;
+  --good-text: #006300;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --font: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #0f1719;
+    --surface: #162125;
+    --ink: #e6ecea;
+    --ink-2: #a3b1b0;
+    --rule: #26343a;
+    --focus: #3987e5;
+    --carry: #3987e5;
+    --mid: #3a4a50;
+    --curve-0: #86b6ef;
+    --curve-5: #3987e5;
+    --curve-20: #256abf;
+    --good-text: #0ca30c;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1719;
+  --surface: #162125;
+  --ink: #e6ecea;
+  --ink-2: #a3b1b0;
+  --rule: #26343a;
+  --focus: #3987e5;
+  --carry: #3987e5;
+  --mid: #3a4a50;
+  --curve-0: #86b6ef;
+  --curve-5: #3987e5;
+  --curve-20: #256abf;
+  --good-text: #0ca30c;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 15px/1.45 var(--font);
+  font-variation-settings: "wdth" 100;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.cap {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
