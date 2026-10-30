@@ -1,13 +1,29 @@
 import "./today.css";
 
-import { useToday } from "./api/client";
+import { useRunSnapshot, useToday } from "./api/client";
+import { CandidatesSummary } from "./CandidatesSummary";
 import { et } from "./format";
+import { apiErrorMessage, LastRunPanel } from "./LastRunPanel";
+import { PositionsTable } from "./PositionsTable";
 import { RegimeHero } from "./RegimeHero";
 
+/** One column in the order of the four questions: regime, data health, positions, candidates. */
 export function Today() {
   const { data, error } = useToday();
-  if (error) return <main className="today">{error.detail}</main>;
+  const runSnapshot = useRunSnapshot();
+
+  if (error) {
+    return (
+      <main className="today">
+        <p className="panel empty" role="alert">
+          {apiErrorMessage(error)}
+        </p>
+      </main>
+    );
+  }
   if (!data) return <main className="today" aria-busy="true" />;
+
+  const due = data.trading_day.slots.find((s) => s.state === "due");
   return (
     <main className="today">
       {data.regime ? (
@@ -17,8 +33,22 @@ export function Today() {
           asOf={data.last_run ? et(data.last_run.ts) : ""}
         />
       ) : (
-        <h1>No regime yet</h1>
+        <section className="hero hero-empty">
+          <div>
+            <h1 className="regime">No regime yet</h1>
+            <p className="cap">It appears after the first snapshot. Run one below.</p>
+          </div>
+        </section>
       )}
+      <LastRunPanel
+        run={data.last_run}
+        freshness={data.freshness}
+        credentials={data.credentials}
+        nextRun={due ? `${due.time_et} ET` : ""}
+        mutation={runSnapshot}
+      />
+      <PositionsTable rows={data.positions} />
+      <CandidatesSummary summary={data.candidates} />
     </main>
   );
 }

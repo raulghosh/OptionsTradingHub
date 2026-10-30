@@ -6,6 +6,7 @@ import {
   pct,
   playbookLine,
   regimeLabel,
+  shortDate,
 } from "./format";
 
 it("turns regime codes into sentence-case words", () => {
@@ -45,4 +46,9 @@ it("names the six scanner gates in plain words", () => {
   expect(gateLabel("debit_within_nav")).toBe("debit within NAV");
   expect(gateLabel("ex_dividend")).toBe("ex-dividend");
   expect(gateLabel("some_new_gate")).toBe("some new gate");
+});
+
+it("shows expiries as month and day, without a time-zone shift", () => {
+  expect(shortDate("2026-11-27")).toBe("Nov 27");
+  expect(shortDate("2027-01-01")).toBe("Jan 1");
 });

@@ -65,3 +65,11 @@ const GATES: Record<string, string> = {
 export function gateLabel(key: string): string {
   return GATES[key] ?? key.replaceAll("_", " ");
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2026-11-27" → "Nov 27". Read from the string: Date would shift a bare date across zones. */
+export function shortDate(isoDate: string): string {
+  const [, month = 1, day = 1] = isoDate.split("-").map(Number);
+  return `${MONTHS[month - 1]} ${day}`;
+}
