@@ -1,0 +1,198 @@
+/* Today page: hero, gauge, term-structure chart (mockup: docs/superpowers/specs/). */
+
+.today {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+
+/* ---------- hero ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr);
+  gap: 32px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 28px;
+}
+
+.hero > * {
+  min-width: 0;
+}
+
+.regime {
+  font-size: 48px;
+  line-height: 1;
+  margin: 0 0 12px;
+  font-weight: 650;
+  font-variation-settings: "wdth" 125;
+  letter-spacing: -0.02em;
+}
+
+.playbook {
+  font-size: 17px;
+  margin: 0 0 22px;
+}
+
+.regime-note {
+  margin: -14px 0 18px;
+  max-width: 40ch;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 18px 0 0;
+}
+
+.facts dt {
+  color: var(--ink-2);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* ---------- gauge ---------- */
+.gauge {
+  max-width: 320px;
+  margin-top: 6px;
+}
+
+.gauge svg {
+  display: block;
+  overflow: visible;
+}
+
+.gauge text {
+  font-size: 11px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- term-structure chart ---------- */
+.chart {
+  position: relative;
+  margin: 0;
+}
+
+.chart-title {
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart .grid line,
+.chart .baseline {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.chart .axis text {
+  font-size: 12px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "wdth" 82;
+}
+
+.chart .series {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart .series.today {
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 400ms ease-out 150ms forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart .series.today {
+    stroke-dashoffset: 0;
+  }
+}
+
+.chart .dot {
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.chart .lab {
+  font-size: 12px;
+  font-variation-settings: "wdth" 82;
+  fill: var(--ink);
+}
+
+.chart .xhair {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgb(20 35 43 / 12%);
+  min-width: 150px;
+}
+
+.tip table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.tip td {
+  padding: 1px 0;
+}
+
+.tip td:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-left: 12px;
+}
+
+.sw {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+@media (max-width: 860px) {
+  .today {
+    padding: 20px 16px 48px;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 20px;
+  }
+
+  .regime {
+    font-size: 38px;
+  }
+}

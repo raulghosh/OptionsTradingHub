@@ -24,3 +24,63 @@
   border-bottom-color: var(--ink);
   font-weight: 500;
 }
+
+/* ---------- session strip (hub bar) ---------- */
+.session {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+.strip {
+  position: relative;
+  width: 220px;
+  height: 16px;
+}
+
+.strip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 7.5px;
+  height: 1px;
+  background: var(--rule);
+}
+
+.strip .run {
+  position: absolute;
+  top: 4px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+}
+
+.strip .ran {
+  background: var(--ink);
+}
+
+.strip .failed {
+  background: var(--serious);
+}
+
+.strip .due {
+  background: var(--surface);
+  border: 1.5px solid var(--ink-2);
+}
+
+.strip .missed {
+  background: var(--surface);
+  border: 1.5px solid var(--critical);
+}
+
+.strip .now {
+  position: absolute;
+  top: 0;
+  width: 1.5px;
+  height: 16px;
+  background: var(--focus);
+}
