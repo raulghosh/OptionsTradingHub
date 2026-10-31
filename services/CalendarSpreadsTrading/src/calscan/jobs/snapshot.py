@@ -9,8 +9,10 @@ DB already holds.
 
 from __future__ import annotations
 
+import fcntl
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from functools import partial
@@ -68,6 +70,27 @@ class SnapshotReport:
         return {"steps": [asdict(s) for s in self.steps], "alerts": self.alerts}
 
 
+class SnapshotAlreadyRunning(RuntimeError):
+    """Another process (the schedule, Streamlit or the API) holds this database's run lock."""
+
+
+@contextmanager
+def _run_lock(session: Session) -> Iterator[None]:
+    # One run per database across processes: a click while the scheduled job runs would pull
+    # every source twice and collide on the same minute's rows. flock releases on close, crash
+    # included, so a stale lock file never blocks a later run.
+    db = session.get_bind().engine.url.database
+    if not db or db == ":memory:":
+        yield
+        return
+    with open(f"{db}.lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise SnapshotAlreadyRunning("A snapshot is already running.") from None
+        yield
+
+
 def run_snapshot(
     session: Session,
     cfg: AppConfig,
@@ -75,6 +98,19 @@ def run_snapshot(
     events: EventsCalendar,
     notify: Callable[[list[str]], str],
     now: datetime | None = None,
+) -> SnapshotReport:
+    """Raises SnapshotAlreadyRunning if another process is mid-run on the same database."""
+    with _run_lock(session):
+        return _run_snapshot(session, cfg, sources, events, notify, now)
+
+
+def _run_snapshot(
+    session: Session,
+    cfg: AppConfig,
+    sources: Sources,
+    events: EventsCalendar,
+    notify: Callable[[list[str]], str],
+    now: datetime | None,
 ) -> SnapshotReport:
     now = now or datetime.now(UTC)
     ts = now.astimezone(UTC).replace(tzinfo=None, second=0, microsecond=0)
@@ -379,10 +415,18 @@ def alert_sender(cfg: AppConfig, secrets: Secrets) -> Callable[[list[str]], str]
             )
         if not secrets.slack_webhook_url:
             raise ValueError("alerts.channel is slack but SLACK_WEBHOOK_URL is empty")
-        resp = requests.post(
-            secrets.slack_webhook_url, json={"text": "\n".join(alerts)}, timeout=15
-        )
-        resp.raise_for_status()
+        try:
+            resp = requests.post(
+                secrets.slack_webhook_url, json={"text": "\n".join(alerts)}, timeout=15
+            )
+            resp.raise_for_status()
+        except requests.RequestException as exc:
+            # The webhook URL is the credential and requests quotes it in its messages; this
+            # text goes into the run report, which the web UI shows.
+            status = exc.response.status_code if exc.response is not None else None
+            raise RuntimeError(
+                f"Slack webhook failed ({status or type(exc).__name__})"
+            ) from None
         return f"{len(alerts)} alert(s) sent to Slack"
 
     return send

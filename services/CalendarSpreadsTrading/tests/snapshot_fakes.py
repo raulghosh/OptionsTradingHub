@@ -1,6 +1,10 @@
 """Fixture data sources and a seeded database, shared by the snapshot and API tests."""
 
 import math
+import subprocess
+import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -99,3 +103,21 @@ def make_deps(tmp_path: Path, **overrides: object) -> ApiDeps:
     )
     base.update(overrides)
     return ApiDeps(**base)  # type: ignore[arg-type]
+
+
+@contextmanager
+def lock_held_elsewhere(db_path: Path) -> Iterator[None]:
+    """Another process holding the database's snapshot lock, as a scheduled run would."""
+    script = (
+        "import fcntl, sys; f = open(sys.argv[1], 'w'); fcntl.flock(f, fcntl.LOCK_EX); "
+        "print('held', flush=True); sys.stdin.read()"
+    )
+    holder = subprocess.Popen(
+        [sys.executable, "-c", script, f"{db_path}.lock"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    )
+    try:
+        assert holder.stdout is not None and holder.stdout.readline() == "held\n"
+        yield
+    finally:
+        holder.communicate("")  # closing stdin lets the holder exit and release the lock

@@ -12,7 +12,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from calscan.events import is_trading_day, load_events
-from calscan.jobs.snapshot import ET, alert_sender, live_sources, run_snapshot
+from calscan.jobs.snapshot import (
+    ET,
+    SnapshotAlreadyRunning,
+    alert_sender,
+    live_sources,
+    run_snapshot,
+)
 from calscan.settings import Settings
 from calscan.store.db import get_engine, get_session_factory
 
@@ -29,14 +35,18 @@ def main() -> int:
         print(f"{now:%Y-%m-%d %H:%M} ET: not a trading day — skipped (use --force to run anyway)")
         return 0
 
-    with get_session_factory(get_engine())() as session:
-        report = run_snapshot(
-            session,
-            settings.config,
-            live_sources(settings),
-            events,
-            notify=alert_sender(settings.config, settings.secrets),
-        )
+    try:
+        with get_session_factory(get_engine())() as session:
+            report = run_snapshot(
+                session,
+                settings.config,
+                live_sources(settings),
+                events,
+                notify=alert_sender(settings.config, settings.secrets),
+            )
+    except SnapshotAlreadyRunning:
+        print(f"{now:%Y-%m-%d %H:%M} ET: a snapshot is already running — skipped")
+        return 0
     print(f"snapshot {report.ts:%Y-%m-%d %H:%M} UTC — {'ok' if report.ok else 'FAILED STEPS'}")
     for s in report.steps:
         print(f"  {'ok  ' if s.ok else 'FAIL'} {s.name}: {s.detail}")

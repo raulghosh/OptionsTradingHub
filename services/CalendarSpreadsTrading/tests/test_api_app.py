@@ -4,9 +4,8 @@ from pathlib import Path
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from snapshot_fakes import CFG, NOW, make_deps, seeded_session_factory
+from snapshot_fakes import CFG, NOW, lock_held_elsewhere, make_deps, seeded_session_factory
 
-from calscan.api import app as app_module
 from calscan.api import openapi_export, serve
 from calscan.api.app import PREFIX, create_app
 from calscan.api.deps import build_deps
@@ -74,11 +73,8 @@ def test_run_snapshot(tmp_path: Path) -> None:
 
 def test_second_run_while_one_is_running_gets_409(tmp_path: Path) -> None:
     client = _client(create_app(make_deps(tmp_path)))
-    assert app_module.RUN_LOCK.acquire(blocking=False)  # stands in for a run in flight
-    try:
+    with lock_held_elsewhere(tmp_path / "test.db"):  # e.g. the scheduled job, mid-run
         r = client.post(f"{PREFIX}/snapshot-runs", headers=H)
-    finally:
-        app_module.RUN_LOCK.release()
     assert r.status_code == 409 and r.json() == {"detail": "A snapshot is already running."}
 
 

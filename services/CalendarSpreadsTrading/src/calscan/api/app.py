@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import threading
 from collections.abc import Awaitable, Callable
 
 from fastapi import FastAPI, HTTPException, Request, Response
@@ -12,13 +11,10 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from calscan.api.deps import ApiDeps
 from calscan.api.models import LastRun, TodayResponse
 from calscan.api.today import build_today, last_run_section
-from calscan.jobs.snapshot import run_snapshot
+from calscan.jobs.snapshot import SnapshotAlreadyRunning, run_snapshot
 
 PREFIX = "/api/CalendarSpreadsTrading"
 CLIENT_HEADER = "X-Calscan-Client"
-# One snapshot at a time: a double click, or a click while the scheduled job runs, must not
-# start a second run against the same SQLite file.
-RUN_LOCK = threading.Lock()
 
 
 def create_app(deps: ApiDeps) -> FastAPI:
@@ -49,17 +45,17 @@ def create_app(deps: ApiDeps) -> FastAPI:
 
     @app.post(f"{PREFIX}/snapshot-runs")
     def run_snapshot_now() -> LastRun:
-        if not RUN_LOCK.acquire(blocking=False):
-            raise HTTPException(status_code=409, detail="A snapshot is already running.")
-        try:
-            now = deps.clock()
-            with deps.session_factory() as session:
+        # One snapshot at a time, across the schedule, Streamlit and this API (run_snapshot's
+        # lock): a double click or a click mid-scheduled-run gets 409, not a second run.
+        now = deps.clock()
+        with deps.session_factory() as session:
+            try:
                 run_snapshot(
                     session, deps.cfg, deps.sources(), deps.events, deps.notify, now=now
                 )
-                run = last_run_section(session, deps.cfg, deps.events, now)
-        finally:
-            RUN_LOCK.release()
+            except SnapshotAlreadyRunning as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from None
+            run = last_run_section(session, deps.cfg, deps.events, now)
         assert run is not None  # run_snapshot always records the run
         return run
 

@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import requests
 from snapshot_fakes import (
     CFG,
     NO_EVENTS,
@@ -12,6 +13,7 @@ from snapshot_fakes import (
     Recorder,
     fake_sources,
     fixture_chain,
+    lock_held_elsewhere,
 )
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -21,6 +23,7 @@ from calscan.domain.models import Chain
 from calscan.events import load_events
 from calscan.jobs.snapshot import (
     ET,
+    SnapshotAlreadyRunning,
     SnapshotReport,
     alert_sender,
     latest_expected_run,
@@ -185,6 +188,49 @@ def test_alert_sender_respects_config() -> None:
         alert_sender(cfg_with(enabled=True, channel="slack"), Secrets(slack_webhook_url=""))(["x"])
     with pytest.raises(NotImplementedError):
         alert_sender(cfg_with(enabled=True, channel="email"), Secrets())(["x"])
+
+
+WEBHOOK = "https://hooks.slack.com/services/T000/B000/not-a-real-secret"
+
+
+class _Refused(requests.Response):
+    def __init__(self) -> None:
+        super().__init__()
+        self.status_code, self.reason, self.url = 404, "Not Found", WEBHOOK
+
+
+@pytest.mark.parametrize(
+    "post",
+    [
+        lambda *a, **k: _Refused(),
+        lambda *a, **k: (_ for _ in ()).throw(
+            requests.ConnectionError(f"Max retries exceeded with url: {WEBHOOK}")
+        ),
+    ],
+    ids=["http-error", "connection-error"],
+)
+def test_alert_sender_keeps_the_webhook_url_out_of_errors(
+    monkeypatch: pytest.MonkeyPatch, post: object
+) -> None:
+    # The error text is stored in the run report and shown in the web UI.
+    monkeypatch.setattr("calscan.jobs.snapshot.requests.post", post)
+    cfg = CFG.model_copy(
+        update={"alerts": CFG.alerts.model_copy(update={"enabled": True, "channel": "slack"})}
+    )
+    with pytest.raises(Exception) as caught:
+        alert_sender(cfg, Secrets(slack_webhook_url=WEBHOOK))(["x"])
+    assert "not-a-real-secret" not in str(caught.value)
+    assert "hooks.slack.com" not in str(caught.value)
+
+
+def test_snapshot_refuses_while_another_process_runs_one(tmp_path: Path) -> None:
+    # The schedule, Streamlit and the API are separate processes sharing one SQLite file.
+    with get_session_factory(get_engine(tmp_path / "test.db"))() as session:
+        with lock_held_elsewhere(tmp_path / "test.db"), pytest.raises(SnapshotAlreadyRunning):
+            _run(session)
+        assert _counts(session)["snapshot_runs"] == 0
+        _run(session)  # the lock is released with the other process
+        assert _counts(session)["snapshot_runs"] == 1
 
 
 @pytest.mark.parametrize(
