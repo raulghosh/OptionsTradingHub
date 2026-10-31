@@ -10,6 +10,9 @@ export function useMeasure<T extends Element>(): [RefObject<T | null>, { width: 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
+    // Read once before the first paint: waiting for the observer would lay the chart out at the
+    // fallback width for a frame, wider than a phone screen.
+    setWidth(Math.round(el.getBoundingClientRect().width));
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setWidth(Math.round(entry.contentRect.width));
     });

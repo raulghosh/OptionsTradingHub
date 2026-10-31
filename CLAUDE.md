@@ -85,10 +85,13 @@ above, and deployment/supervision config. Everything else — vol surfaces,
 scanners, broker adapters, schedulers, journals, dashboards — stays inside its
 service even where two services look similar.
 
-This is why `CalendarSpreadsTrading` keeps its own Streamlit app rather than
-being folded into a hub-wide UI: it already has six working pages with
-service-specific state. The hub shell provides login and the landing page; what
-sits behind each tile is the service's own.
+Each service owns its UI as a folder under `web/src/services/<Id>/` and its
+own API (for `CalendarSpreadsTrading`, the `calscan.api` package, served on its
+own port). The hub shell in `web/src/platform/` provides the landing page and
+display names, and will provide login. ESLint blocks one service's folder from
+importing another's, and blocks `platform/` from importing any service; `App.tsx` is the
+one place that wires services into routes. `CalendarSpreadsTrading`'s Streamlit
+app remains until each of its pages reaches parity in the web app.
 
 ## Tooling
 

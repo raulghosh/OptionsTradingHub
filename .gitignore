@@ -60,6 +60,8 @@ node_modules/
 .svelte-kit/
 .vite/
 .turbo/
+playwright-report/
+test-results/
 *.tsbuildinfo
 .env.local
 .env.development.local
