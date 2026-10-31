@@ -49,8 +49,21 @@ const ET_TIME = new Intl.DateTimeFormat("en-US", {
   hourCycle: "h23",
 });
 
-export function et(isoUtc: string): string {
-  return `${ET_TIME.format(new Date(isoUtc))} ET`;
+const ET_DATE = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+
+/** "12:30 ET"; "Fri Oct 30, 15:30 ET" when it isn't on the Eastern date of `today`, so a run
+ *  from before the weekend never reads as this afternoon's. */
+export function et(isoUtc: string, today?: string): string {
+  const when = new Date(isoUtc);
+  const time = `${ET_TIME.format(when)} ET`;
+  if (today === undefined) return time;
+  const date = ET_DATE.format(when);
+  return date === ET_DATE.format(new Date(today)) ? time : `${date.replace(",", "")}, ${time}`;
 }
 
 const GATES: Record<string, string> = {

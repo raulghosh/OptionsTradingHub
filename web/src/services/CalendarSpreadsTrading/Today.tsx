@@ -30,7 +30,7 @@ export function Today() {
         <RegimeHero
           regime={data.regime}
           curves={data.curves}
-          asOf={data.last_run ? et(data.last_run.ts) : ""}
+          asOf={data.last_run ? et(data.last_run.ts, data.trading_day.now) : ""}
         />
       ) : (
         <section className="hero hero-empty">
@@ -45,6 +45,7 @@ export function Today() {
         freshness={data.freshness}
         credentials={data.credentials}
         nextRun={due ? `${due.time_et} ET` : ""}
+        now={data.trading_day.now}
         mutation={runSnapshot}
       />
       <PositionsTable rows={data.positions} />

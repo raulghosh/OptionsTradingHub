@@ -21,6 +21,17 @@ it("renders the four questions in order", async () => {
   ).toBeInTheDocument();
 });
 
+it("dates the hero's snapshot when it's from an earlier day", async () => {
+  stubFetch({
+    [TODAY_URL]: {
+      ...todayFixture,
+      last_run: { ...todayFixture.last_run, ts: "2026-10-27T19:30:00Z" },
+    },
+  });
+  renderToday();
+  expect(await screen.findByText("Tue Oct 27, 15:30 ET snapshot")).toBeInTheDocument();
+});
+
 it("leads the positions with the one that needs acting on", async () => {
   stubFetch({ [TODAY_URL]: todayFixture });
   renderToday();

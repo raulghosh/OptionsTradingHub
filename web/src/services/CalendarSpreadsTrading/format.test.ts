@@ -39,6 +39,14 @@ it("shows UTC timestamps as Eastern time", () => {
   expect(et("2026-12-01T14:45:00Z")).toBe("09:45 ET"); // EST after the clocks change
 });
 
+it("dates an Eastern time that isn't on today's Eastern date", () => {
+  const monday = "2026-11-02T14:00:00Z"; // 09:00 ET
+  expect(et("2026-10-30T19:30:00Z", monday)).toBe("Fri Oct 30, 15:30 ET");
+  expect(et("2026-11-02T14:45:00Z", monday)).toBe("09:45 ET");
+  // Compared on Eastern dates, not UTC: 22:00 ET Oct 28 is already Oct 29 in UTC.
+  expect(et("2026-10-28T19:30:00Z", "2026-10-29T02:00:00Z")).toBe("15:30 ET");
+});
+
 it("names the six scanner gates in plain words", () => {
   expect(gateLabel("rv10_below_front_iv")).toBe("RV10 below front IV");
   expect(gateLabel("open_interest")).toBe("open interest");

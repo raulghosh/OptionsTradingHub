@@ -76,6 +76,7 @@ const PANEL_DEFAULTS: PanelProps = {
   freshness: todayFixture.freshness,
   credentials: todayFixture.credentials,
   nextRun: "15:30 ET",
+  now: todayFixture.trading_day.now,
 };
 
 function Panel(props: PanelProps) {

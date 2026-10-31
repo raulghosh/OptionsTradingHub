@@ -11,6 +11,8 @@ type Props = {
   credentials: Credentials;
   /** The next scheduled snapshot, e.g. "15:30 ET"; empty when none is left today. */
   nextRun: string;
+  /** The API's clock, so runs from an earlier day carry their date. */
+  now: string;
   mutation: UseMutationResult<LastRun, ApiError, void>;
 };
 
@@ -32,19 +34,19 @@ function plural(n: number, word: string): string {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
-function RunSummary({ run }: { run: LastRun }) {
+function RunSummary({ run, now }: { run: LastRun; now: string }) {
   const failed = run.steps.filter((s) => !s.ok);
   if (failed.length === 0) {
     return (
       <StatusMark level="good">
-        {et(run.ts)}, all {run.steps.length} steps ok
+        {et(run.ts, now)}, all {run.steps.length} steps ok
       </StatusMark>
     );
   }
   return (
     <div>
       <StatusMark level="serious">
-        {et(run.ts)}, {failed.length} of {run.steps.length} steps failed
+        {et(run.ts, now)}, {failed.length} of {run.steps.length} steps failed
       </StatusMark>
       <ul className="failed-steps">
         {failed.map((s) => (
@@ -85,13 +87,13 @@ function CredentialNotes({ credentials: c }: { credentials: Credentials }) {
 }
 
 /** Is the data current, and can I make it current? */
-export function LastRunPanel({ run, freshness, credentials, nextRun, mutation }: Props) {
+export function LastRunPanel({ run, freshness, credentials, nextRun, now, mutation }: Props) {
   return (
     <section aria-labelledby="run-h">
       <h2 id="run-h">Last run</h2>
       <div className="panel">
         <div className="run-row">
-          {run ? <RunSummary run={run} /> : <span>No snapshot has run yet.</span>}
+          {run ? <RunSummary run={run} now={now} /> : <span>No snapshot has run yet.</span>}
           {nextRun && <span className="cap">Next run {nextRun}</span>}
           <button
             className="btn"
@@ -105,7 +107,7 @@ export function LastRunPanel({ run, freshness, credentials, nextRun, mutation }:
         {run?.stale && run.expected_run && (
           <p className="run-note">
             <StatusMark level="warning">
-              The {et(run.expected_run)} run hasn't happened. Is the schedule installed and the Mac
+              The {et(run.expected_run, now)} run hasn't happened. Is the schedule installed and the Mac
               awake?
             </StatusMark>
           </p>

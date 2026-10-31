@@ -33,6 +33,15 @@ it("asks about the schedule when a run is overdue", () => {
   ).toBeInTheDocument();
 });
 
+it("dates runs from an earlier day so the page can't contradict itself", () => {
+  renderPanel({
+    now: "2026-11-03T14:00:00Z", // Tuesday, after a weekend with the Mac asleep
+    run: { ...run, ts: "2026-10-29T19:30:00Z", stale: true, expected_run: "2026-10-30T19:30:00Z" },
+  });
+  expect(screen.getByText("Thu Oct 29, 15:30 ET, all 7 steps ok")).toBeInTheDocument();
+  expect(screen.getByText(/^The Fri Oct 30, 15:30 ET run hasn't happened\./)).toBeInTheDocument();
+});
+
 it("warns before the Schwab token expires", () => {
   renderPanel({ credentials: { ...credentials, schwab_token_age_days: 6.2 } });
   expect(screen.getByText(/Schwab token expires in about 1 day\. Run/)).toBeInTheDocument();
