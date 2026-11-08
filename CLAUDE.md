@@ -5,7 +5,7 @@ reasoning is kept so it can be revisited deliberately rather than by accident.
 
 ## Vocabulary: service, not module
 
-The deployable units under `services/` are **services**. Each one owns its
+The deployable units under `strategies/` are **services**. Each one owns its
 dependencies, its data store, its scheduler, its broker connections and its own
 UI. `CalendarSpreadsTrading` and `VolatilityArbitrage` are services.
 
@@ -20,7 +20,7 @@ only when talking about Python imports.
 ## Service naming and display names
 
 A service's canonical id is **PascalCase**: `CalendarSpreadsTrading`,
-`VolatilityArbitrage`. This is the directory name under `services/`, the key in
+`VolatilityArbitrage`. This is the directory name under `strategies/`, the key in
 the service registry, and the identifier in URLs and config.
 
 **The frontend always displays the id with the camel case split into words.**
@@ -62,7 +62,7 @@ every service header need it). Until then, keep it in one place per consumer
 and do not duplicate the regex.
 
 Python package names inside a service stay lowercase per PEP 8 — the service is
-`services/CalendarSpreadsTrading/`, the package inside it is `calscan`. The
+`strategies/CalendarSpreadsTrading/`, the package inside it is `calscan`. The
 PascalCase/lowercase boundary is at the service directory.
 
 ## Modularity: share only what is actually shared

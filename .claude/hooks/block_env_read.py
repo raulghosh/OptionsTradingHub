@@ -11,7 +11,7 @@ Two kinds of secret are covered:
 
 Lives at the workspace root and applies to every service: Claude Code only
 reads .claude/settings.json from the project root, so a copy nested under
-services/ would be inert. Path matching is on basename (plus a .volarb path
+strategies/ would be inert. Path matching is on basename (plus a .volarb path
 component), so a secret at any depth is covered. The deny list in
 settings.json is a minimal fallback for when this hook cannot run; this file is
 the source of truth for what counts as a secret.

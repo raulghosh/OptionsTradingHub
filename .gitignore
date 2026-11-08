@@ -15,6 +15,8 @@ tokens/
 *.p12
 schwab_token.json
 alpaca_keys.json
+# Templates are not secrets.
+!.env.example
 
 # ---------------------------------------------------------------------------
 # Local state and market data. The journal is an audit trail, not source; the
@@ -29,6 +31,8 @@ data/
 runs/
 archive/
 *.parquet
+# The Trading_Hub website's published JSON (built by build.py) is source.
+!/data/
 
 # Kill-switch sentinel — operational state, never versioned.
 KILL

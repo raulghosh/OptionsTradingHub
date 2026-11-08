@@ -176,7 +176,7 @@ wheels = [
 [[package]]
 name = "calscan"
 version = "0.1.0"
-source = { editable = "services/CalendarSpreadsTrading" }
+source = { editable = "strategies/CalendarSpreadsTrading" }
 dependencies = [
     { name = "alpaca-py" },
     { name = "fastapi" },
@@ -836,8 +836,8 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "calscan", editable = "services/CalendarSpreadsTrading" },
-    { name = "volarb", editable = "services/VolatilityArbitrage" },
+    { name = "calscan", editable = "strategies/CalendarSpreadsTrading" },
+    { name = "volarb", editable = "strategies/VolatilityArbitrage" },
 ]
 
 [package.metadata.requires-dev]
@@ -1551,7 +1551,7 @@ wheels = [
 [[package]]
 name = "volarb"
 version = "0.1.0"
-source = { editable = "services/VolatilityArbitrage" }
+source = { editable = "strategies/VolatilityArbitrage" }
 dependencies = [
     { name = "apscheduler" },
     { name = "httpx" },

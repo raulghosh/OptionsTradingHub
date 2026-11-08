@@ -37,14 +37,14 @@ _spec.loader.exec_module(hook)
         ("Bash", {"command": "cp .env{,.bak}"}),
         ("Bash", {"command": "cat .env.local.bak"}),
         # Brokerage token files, by every tool.
-        ("Read", {"file_path": "/repo/services/X/data/schwab_token.json"}),
+        ("Read", {"file_path": "/repo/strategies/X/data/schwab_token.json"}),
         ("Read", {"file_path": "/Users/x/.volarb/schwab_token_live.json"}),
         ("Read", {"file_path": "~/.volarb/schwab_token_paper.json"}),
         ("Read", {"file_path": "~/.volarb/anything_else"}),
         ("Edit", {"file_path": "data/schwab_token.json"}),
         ("Grep", {"path": "/Users/x/.volarb", "pattern": "refresh"}),
         ("Grep", {"path": "/repo", "pattern": "refresh", "glob": "schwab_token*"}),
-        ("Bash", {"command": "cat services/X/data/schwab_token.json"}),
+        ("Bash", {"command": "cat strategies/X/data/schwab_token.json"}),
         ("Bash", {"command": "cat data/schwab_token*"}),
         ("Bash", {"command": "cat ~/.volarb/schwab_token_live.json"}),
         ("Bash", {"command": "ls ~/.volarb"}),
@@ -68,9 +68,9 @@ def test_blocks_secret_env_access(tool: str, params: dict[str, object]) -> None:
         ("Bash", {"command": "cp .env.example.bak /tmp/x"}),
         # Code that merely mentions tokens or the volarb package is not a secret.
         ("Bash", {"command": "grep -n schwab_token_path src/calscan/settings.py"}),
-        ("Bash", {"command": "uv run mypy services/VolatilityArbitrage/volarb"}),
+        ("Bash", {"command": "uv run mypy strategies/VolatilityArbitrage/volarb"}),
         ("Bash", {"command": "python -m volarb.config"}),
-        ("Read", {"file_path": "/repo/services/VolatilityArbitrage/volarb/config.py"}),
+        ("Read", {"file_path": "/hub/strategies/VolatilityArbitrage/volarb/config.py"}),
     ],
 )
 def test_allows_everything_else(tool: str, params: dict[str, object]) -> None:

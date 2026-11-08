@@ -1,142 +1,131 @@
 # OptionsTradingHub
 
-All services related to options trading, behind one login and one landing page.
-
-Each service is an independently-testable Python package under `services/`, and
-the hub is a [uv workspace](https://docs.astral.sh/uv/concepts/projects/workspaces/)
-with a **single lockfile**. That last part is deliberate: a trading service and
-the web backend must agree on the version of every library that touches money,
-so there is one resolution for the whole repo rather than per-service drift.
-
-## Layout
-
-Service directories are **PascalCase** — that id is also the registry key and,
-split into words, the name the frontend shows. The Python package inside stays
-lowercase per PEP 8. See [CLAUDE.md](CLAUDE.md) for the full convention.
+One repo for options trading: every strategy engine in its own folder under `strategies/`, and
+the websites that show them.
 
 ```
 OptionsTradingHub/
-├── pyproject.toml                workspace root — shared ruff/mypy/pytest config, one lockfile
-├── uv.lock
+├── strategies/
+│   ├── CalendarSpreadsTrading/   SPX/XSP/SPY calendar spreads: regime, scanner, exit tree (working)
+│   ├── IronFlyCondor/            SPX iron butterfly / iron condor signal engine (working)
+│   └── VolatilityArbitrage/      variance-risk-premium harvesting (foundations landed)
+├── index.html, assets/, content/, data/, build.py    Trading_Hub static website
+├── web/                          React app (Vite, TypeScript): hub shell + Calendar "Today" page
+├── pyproject.toml, uv.lock       uv workspace: one lockfile for the Python strategies
+├── tests/                        tests for the shared layer (the secrets hook)
 ├── CLAUDE.md                     working conventions
-├── .claude/
-│   ├── settings.json             shared: blocks reads/edits of .env and token files
-│   ├── hooks/block_env_read.py
-│   └── launch.json               dev-server launch configs, paths from the workspace root
-├── tests/                        tests for the shared layer (e.g. the secrets hook)
-├── docs/superpowers/             design specs and implementation plans
-├── web/                          React frontend: Vite, TypeScript, one npm package
-│   ├── src/platform/             hub shell, landing page, display names, HTTP client
-│   ├── src/services/<Id>/        each service's own pages; may not import another service
-│   └── e2e/                      Playwright smoke tests in Chrome, API answered from fixtures
-└── services/
-    ├── VolatilityArbitrage/      displayed as "Volatility Arbitrage"
-    │   ├── PLAN.md               strategy thesis, phase plan, risk limits, kill criteria
-    │   ├── volarb/               the Python package
-    │   └── tests/
-    └── CalendarSpreadsTrading/   displayed as "Calendar Spreads Trading"
-        ├── config.yaml           thresholds; events.yaml for the macro calendar
-        ├── scripts/              snapshot runner, launchd installer, Schwab login
-        ├── src/calscan/          the Python package: api/ (FastAPI for the web app), app/ (Streamlit)
-        └── tests/
+├── .claude/                      shared hook that blocks reads/edits of .env and token files
+└── docs/superpowers/             design specs and implementation plans
 ```
 
-## Services
+Strategy folders are **PascalCase**. That id is also the key the React app routes on, and,
+split into words, the name it shows ("Calendar Spreads Trading"). See [CLAUDE.md](CLAUDE.md).
 
-| Service | Display name | Status | What it does |
-|---|---|---|---|
-| `CalendarSpreadsTrading` | Calendar Spreads Trading | working, decision-support only | Calendar-spread regime detection and scanner across the vol surface and term structure, with a sigma calculator, scenario grid, position marks and an exit tree. Places no orders. Six-page Streamlit UI; the web app's Today page is the first to move to React. |
-| `VolatilityArbitrage` | Volatility Arbitrage | foundations landed | Harvests the variance risk premium on SPX/SPY — sells delta-hedged premium when implied vol exceeds a forecast of realized vol. See [PLAN.md](services/VolatilityArbitrage/PLAN.md). |
+## Strategies
 
-Note the two sit at different maturities and with different mandates:
-`CalendarSpreadsTrading` is live decision-support that deliberately never sends
-an order, while `VolatilityArbitrage` is being built to trade. Do not assume a
-shared execution path between them.
+| Strategy | Status | What it does |
+|---|---|---|
+| `CalendarSpreadsTrading` | working, decision-support only | Vol-regime classification, a hard-gated calendar candidate scanner, sigma calculator, scenario grid, positions with an exit tree, and a journal. Places no orders. Streamlit UI plus a FastAPI (`calscan.api`) for the React app. [README](strategies/CalendarSpreadsTrading/README.md) |
+| `IronFlyCondor` | working, signals only | SPX regime signals for short-premium iron flies and condors: entry, sizing, adjustment, roll and exit. Stdlib Python, run with `python3`. Feeds the static site. [README](strategies/IronFlyCondor/README.md) |
+| `VolatilityArbitrage` | foundations landed | Sells delta-hedged premium on SPX/SPY when implied vol exceeds a forecast of realized vol. Being built to trade. [PLAN](strategies/VolatilityArbitrage/PLAN.md) |
 
-The hub shell and landing page live in `web/src/platform/`; shared auth and
-session handling are still planned. Each service keeps its own UI and API — the
-hub shell provides the landing page (and later the login), and what sits
-behind a tile belongs to that service.
+They sit at different maturities and with different mandates. Two never send an order; Volatility
+Arbitrage is being built to. Do not assume a shared execution path between them.
+
+## Websites
+
+There are two, kept side by side until one replaces the other:
+
+- **Trading_Hub** (repo root): static HTML/CSS/JS with Options Trading, Learn and Blog sections.
+  The Iron Fly page is live; Calendar Spreads is marked planned. `build.py` publishes content
+  indexes and Iron Fly signals into `data/` and `content/index.json`. Suited to GitHub Pages.
+- **React app** (`web/`): the hub shell and landing page, with the Calendar Spreads "Today" page
+  reading `calscan.api`. Runs locally.
+
+```bash
+# Trading_Hub
+python3 build.py                  # content + Iron Fly signals on synthetic demo data
+python3 build.py --feed schwab    # live Iron Fly signals
+python3 -m http.server 8000       # open http://localhost:8000 (pages load over HTTP)
+
+# React app (Node 20+); first time: npm --prefix web install
+uv run python -m calscan.api.serve          # 127.0.0.1:8601, local only
+npm --prefix web run dev                    # http://localhost:5173, proxies /api to each strategy
+npm --prefix web run dev:fixtures           # http://localhost:5174, sample data, no Python needed
+```
+
+To add a Learn article or Blog post, put a Markdown file with front matter (`title`, `date` for
+blog, `order` for learn, `summary`, `tags`, optional `draft: true`) in `content/learn/` or
+`content/blog/` and rerun `python3 build.py`. The filename is the URL slug.
+
+## Credentials
+
+Each engine still loads its own. All of these paths are git-ignored, and the `.claude` hook stops
+Claude from reading any of them.
+
+| Strategy | Where credentials live | Login |
+|---|---|---|
+| CalendarSpreadsTrading | `strategies/CalendarSpreadsTrading/.env` (keys) and `data/schwab_token.json` | `uv run python strategies/CalendarSpreadsTrading/scripts/schwab_login.py` |
+| IronFlyCondor | `.env` at the repo root (keys and the refresh token); template in `.env.example` | `cd strategies/IronFlyCondor && python3 -m ironfly schwab-login` |
+| VolatilityArbitrage | macOS Keychain, or a `0600` file outside the repo | see `strategies/VolatilityArbitrage/volarb/config.py` |
+
+Schwab refresh tokens last 7 days, so each login is repeated weekly. Unifying these is an open
+question below.
 
 ## Development
 
-```sh
-uv sync --group dev          # one dev environment for the whole workspace
-uv run pytest                # every service's tests, plus the shared layer's
+```bash
+uv sync --group dev          # one Python environment for the workspace strategies
+uv run pytest                # Calendar + Volatility Arbitrage + shared-layer tests
 uv run ruff check .
-uv run mypy services/VolatilityArbitrage/volarb
+uv run mypy strategies/VolatilityArbitrage/volarb
+uv run streamlit run strategies/CalendarSpreadsTrading/src/calscan/app/Home.py
 
-# Calendar Spreads Trading: Streamlit app, and the API the web app reads
-uv run streamlit run services/CalendarSpreadsTrading/src/calscan/app/Home.py
-uv run python -m calscan.api.serve          # 127.0.0.1:8601, local only
+cd strategies/IronFlyCondor && python3 tests/test_core.py   # stdlib engine, outside the workspace
 
-# Web frontend (Node 20+), first time: npm --prefix web install
-npm --prefix web run dev                    # http://localhost:5173, proxies /api to each service
-npm --prefix web run dev:fixtures           # http://localhost:5174, sample data, no Python needed
-                                            #   add ?empty to the URL for a fresh install
 npm --prefix web test                       # Vitest
-npm --prefix web run lint                   # ESLint (incl. service boundaries) and tsc
-npm --prefix web run build
+npm --prefix web run lint                   # ESLint (incl. strategy boundaries) and tsc
 npm --prefix web run e2e                    # Playwright in Chrome
 ```
 
-`uv run pytest` works after a plain `uv sync` because the workspace root
-depends on each service explicitly. There is no `--all-packages` flag to
-remember.
+`uv run pytest` works after a plain `uv sync` because the workspace root depends on each Python
+strategy explicitly.
 
-### Adding a service
+### Adding a strategy
 
-1. `services/<PascalCaseId>/pyproject.toml` with a `[project]` table and its own
-   dependencies. Prefer inheriting ruff/mypy/pytest config from the root; a
-   service may override lint specifics in its own `pyproject.toml` when
-   existing code requires it, and should say why. A `[tool.ruff]` table there
-   must start with `extend = "../../pyproject.toml"` — ruff does not merge
-   parent configs on its own, so without it the hub's rules silently vanish.
-2. Add the package name to the root `dependencies` and to `[tool.uv.sources]`
-   as `{ workspace = true }`.
-3. Add the package to `[tool.ruff.lint.isort] known-first-party` and the
-   service directory to `[tool.ruff] src`.
-4. `uv sync --group dev`.
+1. Put it in `strategies/<PascalCaseId>/`. To bring in an existing repo with its history:
+   `git subtree add --prefix=strategies/<Id> <repo-url-or-path> main`
+2. If it is a uv package: add it to `[tool.uv.workspace] members`, to the root `dependencies` and
+   `[tool.uv.sources]` (`{ workspace = true }`), to `[tool.ruff] src` and
+   `[tool.ruff.lint.isort] known-first-party`, and to `[tool.pytest.ini_options] testpaths`;
+   then `uv sync --group dev`. A `[tool.ruff]` table in its own `pyproject.toml` must start with
+   `extend = "../../pyproject.toml"`, or the hub's rules silently vanish.
+3. Show it on a website: in the React app, add it to `web/src/platform/services.ts` and its pages
+   under `web/src/services/<Id>/`; on Trading_Hub, add it to `MODULES` and `ROUTES` in
+   `assets/app.js` and have `build.py` write `data/<module>.json`.
 
 ## Security posture
 
 This repository is **public**. Nothing secret belongs in it, ever.
 
-- Credentials load from the macOS Keychain or a `0600` file **outside** the
-  repo tree, never from `.env` and never from environment variables (inherited
-  by subprocesses, visible in `ps`, captured by crash reporters). See
-  `services/VolatilityArbitrage/volarb/config.py`.
-- The run mode is read from `VOLARB_MODE` and **has no default** — an unset
-  environment fails closed. `live` additionally requires an explicit
-  confirmation token so a stray shell export cannot promote a paper run.
-- Which credentials a mode may *load* and which modes may *submit orders* are
-  separate gates. Dry-run holds live credentials and must still never send.
-- Every event is written to an append-only SQLite journal with redaction
-  applied at the write boundary, so a raw broker response cannot carry an OAuth
-  token into the permanent audit trail.
+- No `.env`, token, key, database or snapshot file is committed; the root `.gitignore` covers them
+  at any depth, with `.env.example` and the site's `data/` as the only exceptions.
+- Volatility Arbitrage reads its run mode from `VOLARB_MODE`, which **has no default**, so an
+  unset environment fails closed; `live` also requires an explicit confirmation token. Which
+  credentials a mode may load and which modes may submit orders are separate gates.
+- Its journal is append-only SQLite with redaction at the write boundary, so a raw broker response
+  cannot carry an OAuth token into the audit trail.
 
-## Decisions on record
+**Tenancy: single operator.** Exactly one person's brokerage credentials exist in this system. Any
+login is a gate on a dashboard, not a multi-tenant account system. If this ever opens to users who
+connect their own brokerage accounts, the credential layer must be redesigned before the first
+external signup. That change also carries regulatory weight.
 
-**Tenancy: single operator.** Exactly one person's brokerage credentials exist
-in this system. The login screen is a gate on the dashboard, not a multi-tenant
-account system — there is no per-user credential storage and the hub never
-holds anyone else's trading authority.
+## Open questions
 
-The consequences are load-bearing, so they are written down rather than
-rediscovered later:
-
-- Credentials stay in the Keychain / a `0600` file on the trading box.
-  `config.py` needs no per-user vault, no per-user OAuth, no encryption at
-  rest beyond the OS.
-- Auth is a session gate: sessions and ideally TOTP. It protects a dashboard,
-  it does not isolate tenants.
-- If this ever opens to users who connect their own brokerage accounts, the
-  credential layer must be redesigned before the first external signup, not
-  retrofitted after. That change also carries regulatory weight.
-
-## Open design questions
-
-**Where it runs.** PLAN.md Phase 7 targets one always-on Mac mini or VPS with
-`launchd`/`systemd` supervision. A web frontend reachable from a phone needs
-either an identity-gated tunnel or a hosted deployment, and that choice
-constrains the frontend stack. Unresolved.
+- **One website or two.** Trading_Hub is publishable today; the React app has the richer Calendar
+  view. Pick one, then port the other's pages into it.
+- **One credential scheme.** Three engines, three schemes (see Credentials). Converging on one
+  store, ideally the Keychain, would mean one weekly Schwab login instead of two.
+- **Where it runs.** A frontend reachable from a phone needs an identity-gated tunnel or a hosted
+  deployment, and the scheduled jobs need an always-on machine.

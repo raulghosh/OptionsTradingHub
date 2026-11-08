@@ -8,7 +8,7 @@
         "run",
         "streamlit",
         "run",
-        "services/CalendarSpreadsTrading/src/calscan/app/Home.py",
+        "strategies/CalendarSpreadsTrading/src/calscan/app/Home.py",
         "--server.headless",
         "true"
       ],

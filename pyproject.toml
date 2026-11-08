@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 # The hub root is a workspace, not a package: it owns shared tooling config and
-# the single lockfile, while each service under services/ is its own
+# the single lockfile, while each service under strategies/ is its own
 # distribution with its own dependencies. One lockfile across the workspace is
 # the point — a trading service and the web backend must agree on the version
 # of every library that touches money.
@@ -22,7 +22,7 @@ dependencies = [
 package = false
 
 [tool.uv.workspace]
-members = ["services/*"]
+members = ["strategies/CalendarSpreadsTrading", "strategies/VolatilityArbitrage"]  # IronFlyCondor: stdlib-only, run with python3
 
 [tool.uv.sources]
 calscan = { workspace = true }
@@ -46,7 +46,7 @@ dev = [
 # ---------------------------------------------------------------------------
 
 [tool.pytest.ini_options]
-testpaths = ["services", "tests"]
+testpaths = ["strategies/CalendarSpreadsTrading", "strategies/VolatilityArbitrage", "tests"]
 addopts = "-q --strict-markers"
 markers = [
     "live: touches a real broker API — never runs in CI, requires VOLARB_MODE=live",
@@ -55,9 +55,13 @@ markers = [
 [tool.ruff]
 line-length = 88
 target-version = "py312"
+# ponytail: IronFlyCondor and the site's build.py came from the standalone Trading_Hub repo
+# and were never held to these rules (~500 findings, mostly style). Drop this line once
+# they are cleaned up.
+extend-exclude = ["strategies/IronFlyCondor", "build.py"]
 # Each service root is a source root, so first-party imports sort correctly
 # from the workspace root rather than being mistaken for third-party.
-src = ["services/VolatilityArbitrage", "services/CalendarSpreadsTrading/src"]
+src = ["strategies/VolatilityArbitrage", "strategies/CalendarSpreadsTrading/src"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
