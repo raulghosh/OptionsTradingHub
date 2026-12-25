@@ -1,5 +1,6 @@
 # Scheduled macro events, maintained by hand. Dates are America/New_York.
-# Source: federalreserve.gov/monetarypolicy/fomccalendars.htm, bls.gov/schedule (fetched 2026-09-13).
+# Source: federalreserve.gov/monetarypolicy/fomccalendars.htm, bls.gov/schedule (2026 fetched 2026-09-13,
+# 2027 checked 2026-12-25).
 # Re-verify and extend each January — the Fed and BLS publish next year's calendars in the fall.
 
 fomc:
@@ -11,6 +12,16 @@ fomc:
   - {date: "2026-09-16", label: "FOMC decision (SEP)"}
   - {date: "2026-10-28", label: "FOMC decision"}
   - {date: "2026-12-09", label: "FOMC decision (SEP)"}
+  # 2027: the Fed's revised schedule of 2026-11-12. Oct 26-27 is a strategy meeting with no
+  # policy decision, so it is not listed; there is no December meeting.
+  - {date: "2027-01-27", label: "FOMC decision"}
+  - {date: "2027-03-17", label: "FOMC decision (SEP)"}
+  - {date: "2027-04-28", label: "FOMC decision"}
+  - {date: "2027-06-09", label: "FOMC decision (SEP)"}
+  - {date: "2027-07-28", label: "FOMC decision"}
+  - {date: "2027-09-15", label: "FOMC decision (SEP)"}
+  - {date: "2027-11-17", label: "FOMC decision (SEP)"}
+  - {date: "2028-01-26", label: "FOMC decision"}
 
 cpi:
   - {date: "2026-01-13"}
@@ -25,6 +36,18 @@ cpi:
   - {date: "2026-10-14"}
   - {date: "2026-11-10"}
   - {date: "2026-12-10"}
+  - {date: "2027-01-13"}
+  - {date: "2027-02-11"}
+  - {date: "2027-03-10"}
+  - {date: "2027-04-13"}
+  - {date: "2027-05-12"}
+  - {date: "2027-06-10"}
+  - {date: "2027-07-14"}
+  - {date: "2027-08-11"}
+  - {date: "2027-09-14"}
+  - {date: "2027-10-14"}
+  - {date: "2027-11-10"}
+  - {date: "2027-12-10"}
 
 nfp:
   - {date: "2026-01-09"}
@@ -39,6 +62,18 @@ nfp:
   - {date: "2026-10-02"}
   - {date: "2026-11-06"}
   - {date: "2026-12-04"}
+  - {date: "2027-01-08"}
+  - {date: "2027-02-05"}
+  - {date: "2027-03-05"}
+  - {date: "2027-04-02"}
+  - {date: "2027-05-07"}
+  - {date: "2027-06-04"}
+  - {date: "2027-07-02"}
+  - {date: "2027-08-06"}
+  - {date: "2027-09-03"}
+  - {date: "2027-10-08"}
+  - {date: "2027-11-05"}
+  - {date: "2027-12-03"}
 
 # PCE (personal consumption expenditures, the Fed's preferred inflation gauge) — fill in from
 # bea.gov release schedule; typically last business day of the month, ~4 weeks after month-end.
@@ -50,6 +85,11 @@ quad_witching:
   - {date: "2026-06-19"}
   - {date: "2026-09-18"}
   - {date: "2026-12-18"}
+  # June 18, 2027 (3rd Friday) is a market holiday, so expiration is Thursday the 17th.
+  - {date: "2027-03-19"}
+  - {date: "2027-06-17"}
+  - {date: "2027-09-17"}
+  - {date: "2027-12-17"}
 
 # SPY ex-dividend dates — SPY goes ex-div on the quarterly (Mar/Jun/Sep/Dec) OpEx Friday.
 # [VERIFY] each quarter against the SPDR distribution schedule before relying on the
@@ -59,6 +99,11 @@ spy_ex_dividend:
   - {date: "2026-06-19"}
   - {date: "2026-09-18"}
   - {date: "2026-12-18"}
+  # 2027 is projected from the OpEx pattern; no official schedule found as of 2026-12-25 [VERIFY].
+  - {date: "2027-03-19", label: "projected"}
+  - {date: "2027-06-17", label: "projected"}
+  - {date: "2027-09-17", label: "projected"}
+  - {date: "2027-12-17", label: "projected"}
 
 # Monthly options expiration — 3rd Friday of every month (superset of quad_witching).
 monthly_opex:
@@ -74,12 +119,25 @@ monthly_opex:
   - {date: "2026-10-16"}
   - {date: "2026-11-20"}
   - {date: "2026-12-18"}
+  # June 18, 2027 (3rd Friday) is a market holiday, so expiration is Thursday the 17th.
+  - {date: "2027-01-15"}
+  - {date: "2027-02-19"}
+  - {date: "2027-03-19"}
+  - {date: "2027-04-16"}
+  - {date: "2027-05-21"}
+  - {date: "2027-06-17"}
+  - {date: "2027-07-16"}
+  - {date: "2027-08-20"}
+  - {date: "2027-09-17"}
+  - {date: "2027-10-15"}
+  - {date: "2027-11-19"}
+  - {date: "2027-12-17"}
 
 # Treasury quarterly refunding announcements — fill in from treasurydirect.gov / fiscal quarterly
 # refunding press conferences (typically early Feb/May/Aug/Nov).
 treasury_refunding: []
 
-# NYSE market holidays (source: ice.com NYSE Group 2026 holiday calendar, full closure).
+# NYSE market holidays (source: ice.com NYSE Group 2026-2028 holiday calendar, full closure).
 market_holidays:
   - {date: "2026-01-01", label: "New Year's Day"}
   - {date: "2026-01-19", label: "Martin Luther King Jr. Day"}
@@ -91,8 +149,19 @@ market_holidays:
   - {date: "2026-09-07", label: "Labor Day"}
   - {date: "2026-11-26", label: "Thanksgiving"}
   - {date: "2026-12-25", label: "Christmas"}
+  - {date: "2027-01-01", label: "New Year's Day"}
+  - {date: "2027-01-18", label: "Martin Luther King Jr. Day"}
+  - {date: "2027-02-15", label: "Washington's Birthday"}
+  - {date: "2027-03-26", label: "Good Friday"}
+  - {date: "2027-05-31", label: "Memorial Day"}
+  - {date: "2027-06-18", label: "Juneteenth (observed)"}
+  - {date: "2027-07-05", label: "Independence Day (observed)"}
+  - {date: "2027-09-06", label: "Labor Day"}
+  - {date: "2027-11-25", label: "Thanksgiving"}
+  - {date: "2027-12-24", label: "Christmas (observed)"}
 
 # Early closes at 1:00pm ET.
 early_closes:
   - {date: "2026-11-27", label: "Day after Thanksgiving"}
   - {date: "2026-12-24", label: "Christmas Eve"}
+  - {date: "2027-11-26", label: "Day after Thanksgiving"}

@@ -22,7 +22,7 @@ dependencies = [
 package = false
 
 [tool.uv.workspace]
-members = ["strategies/CalendarSpreadsTrading", "strategies/VolatilityArbitrage"]  # IronFlyCondor: stdlib-only, run with python3
+members = ["strategies/CalendarSpreadsTrading", "strategies/VolatilityArbitrage"]  # IronFlyCondor: requirements.txt, run with python3
 
 [tool.uv.sources]
 calscan = { workspace = true }

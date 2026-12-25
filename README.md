@@ -11,7 +11,8 @@ OptionsTradingHub/
 │   └── VolatilityArbitrage/      variance-risk-premium harvesting (foundations landed)
 ├── index.html, assets/, content/, data/, build.py    Trading_Hub static website
 ├── web/                          React app (Vite, TypeScript): hub shell + Calendar "Today" page
-├── pyproject.toml, uv.lock       uv workspace: one lockfile for the Python strategies
+├── pyproject.toml, uv.lock       uv workspace: one lockfile for Calendar + Volatility Arbitrage
+├── requirements.txt              for Iron Fly and the static site build
 ├── tests/                        tests for the shared layer (the secrets hook)
 ├── CLAUDE.md                     working conventions
 ├── .claude/                      shared hook that blocks reads/edits of .env and token files
@@ -26,7 +27,7 @@ split into words, the name it shows ("Calendar Spreads Trading"). See [CLAUDE.md
 | Strategy | Status | What it does |
 |---|---|---|
 | `CalendarSpreadsTrading` | working, decision-support only | Vol-regime classification, a hard-gated calendar candidate scanner, sigma calculator, scenario grid, positions with an exit tree, and a journal. Places no orders. Streamlit UI plus a FastAPI (`calscan.api`) for the React app. [README](strategies/CalendarSpreadsTrading/README.md) |
-| `IronFlyCondor` | working, signals only | SPX regime signals for short-premium iron flies and condors: entry, sizing, adjustment, roll and exit. Stdlib Python, run with `python3`. Feeds the static site. [README](strategies/IronFlyCondor/README.md) |
+| `IronFlyCondor` | working, signals only | SPX regime signals for short-premium iron flies and condors: entry, sizing, adjustment, roll and exit. Plain Python (`requirements.txt`), run with `python3`. Feeds the static site. [README](strategies/IronFlyCondor/README.md) |
 | `VolatilityArbitrage` | foundations landed | Sells delta-hedged premium on SPX/SPY when implied vol exceeds a forecast of realized vol. Being built to trade. [PLAN](strategies/VolatilityArbitrage/PLAN.md) |
 
 They sit at different maturities and with different mandates. Two never send an order; Volatility
@@ -44,6 +45,7 @@ There are two, kept side by side until one replaces the other:
 
 ```bash
 # Trading_Hub
+pip install -r requirements.txt   # numpy, pandas, scipy, requests
 python3 build.py                  # content + Iron Fly signals on synthetic demo data
 python3 build.py --feed schwab    # live Iron Fly signals
 python3 -m http.server 8000       # open http://localhost:8000 (pages load over HTTP)
@@ -81,7 +83,7 @@ uv run ruff check .
 uv run mypy strategies/VolatilityArbitrage/volarb
 uv run streamlit run strategies/CalendarSpreadsTrading/src/calscan/app/Home.py
 
-cd strategies/IronFlyCondor && python3 tests/test_core.py   # stdlib engine, outside the workspace
+cd strategies/IronFlyCondor && python3 tests/test_core.py   # outside the workspace; needs requirements.txt
 
 npm --prefix web test                       # Vitest
 npm --prefix web run lint                   # ESLint (incl. strategy boundaries) and tsc
